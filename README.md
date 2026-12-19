@@ -2,6 +2,13 @@
 
 Shows the live one-time codes of your [Aegis Authenticator](https://github.com/beemdevelopment/Aegis) vault in Nextcloud.
 
+**This is an unofficial companion app.** It is not affiliated with, endorsed by, or supported by
+Beem Development, who wrote Aegis, nor by Nextcloud GmbH. Do not report problems with it to them:
+use the [issues of this repository](https://github.com/caco3/AegisNC/issues). The vault format and
+its cryptography are their work; this project contains no Aegis code, reads the vault as Aegis
+documents it in [docs/vault.md](https://github.com/beemdevelopment/Aegis/blob/master/docs/vault.md),
+and shows the codes in a new user interface inside Nextcloud.
+
 Aegis keeps its vault inside the phone, where no other app can read it, but it can write an
 encrypted backup after every change. Let Aegis save those backups into a folder that syncs to
 Nextcloud, and AegisNC shows the codes of the newest backup in your browser.
@@ -33,6 +40,12 @@ separate backup password, unlock AegisNC with that one.
 
 Unencrypted exports work too, but anyone with access to your files can then read your secrets.
 
+## Security
+
+[SECURITY.md](SECURITY.md) covers how the vault is decrypted, what locking does, and what this
+does not protect against (in short: the server never sees your secrets, but you have to trust the
+code your Nextcloud delivers to the browser).
+
 ## Install
 
 Nextcloud 33–35. Download `aegisnc-<version>.tar.gz` from the releases, unpack it into
@@ -58,6 +71,6 @@ encrypted by a Python implementation that is independent of the app's JavaScript
 
 ## Licence
 
-AGPL-3.0-or-later. Not affiliated with the Aegis project or Nextcloud GmbH; "Aegis" names the app
-this one reads the backups of. No code of Aegis is used; the vault format is documented in Aegis'
-[docs/vault.md](https://github.com/beemdevelopment/Aegis/blob/master/docs/vault.md). Developed with AI assistance.
+AGPL-3.0-or-later, see [LICENSE](LICENSE). "Aegis" names the app this one reads the backups of.
+The test vaults in `tests/fixtures/aegis_*.json` come from the Aegis repository (GPL-3.0, copyright
+Beem Development); see [tests/fixtures/README.md](tests/fixtures/README.md).
