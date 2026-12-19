@@ -13,7 +13,10 @@
 			<span class="entry__text">
 				<span class="entry__issuer">
 					{{ entry.issuer || entry.name }}
-					<NcIconSvgWrapper v-if="entry.favorite" class="entry__star" :path="mdiStar" :size="14" />
+					<NcIconSvgWrapper v-if="entry.favorite"
+						class="entry__star"
+						:path="mdiStar"
+						:size="14" />
 				</span>
 				<span v-if="entry.issuer && entry.name" class="entry__name">{{ entry.name }}</span>
 				<span v-if="otp.error" class="entry__code entry__code--error">
@@ -24,9 +27,17 @@
 				</span>
 			</span>
 			<span v-if="!otp.error && otp.period" class="entry__timer" :aria-label="t('{n} seconds left', { n: Math.ceil(otp.remaining) })">
-				<svg viewBox="0 0 36 36" :width="compact ? 22 : 28" :height="compact ? 22 : 28" aria-hidden="true">
-					<circle cx="18" cy="18" r="15" class="entry__timer-track" />
-					<circle cx="18" cy="18" r="15"
+				<svg viewBox="0 0 36 36"
+					:width="compact ? 22 : 28"
+					:height="compact ? 22 : 28"
+					aria-hidden="true">
+					<circle cx="18"
+						cy="18"
+						r="15"
+						class="entry__timer-track" />
+					<circle cx="18"
+						cy="18"
+						r="15"
 						class="entry__timer-bar"
 						:class="{ 'entry__timer-bar--soon': expiring }"
 						:stroke-dasharray="CIRCUMFERENCE"

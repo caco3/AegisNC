@@ -21,10 +21,12 @@ class Uninstall implements IRepairStep {
 	) {
 	}
 
+	#[\Override]
 	public function getName(): string {
 		return 'Delete the settings AegisNC stored';
 	}
 
+	#[\Override]
 	public function run(IOutput $output): void {
 		$this->userConfig->deleteApp(Application::APP_ID);
 	}

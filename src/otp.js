@@ -78,6 +78,7 @@ export function clearCache() {
 
 /**
  * The current code of an entry.
+ *
  * @return {{ code: string, period: number, remaining: number } | { error: string }}
  *   remaining = seconds until the code changes (0 for HOTP, which changes only when used)
  */
@@ -86,21 +87,21 @@ export function codeFor(entry, nowMs = Date.now()) {
 	const seconds = Math.floor(nowMs / 1000)
 	try {
 		switch (entry.type) {
-		case 'totp':
-		case 'steam': {
-			const period = info.period || 30
-			const value = hotpValue(secretOf(info), info.algo, Math.floor(seconds / period))
-			const code = entry.type === 'steam' ? steamString(value, info.digits || 5) : digitsString(value, info.digits || 6)
-			return { code, period, remaining: period - (nowMs / 1000) % period }
-		}
-		case 'hotp':
-			return { code: digitsString(hotpValue(secretOf(info), info.algo, info.counter || 0), info.digits || 6), period: 0, remaining: 0 }
-		case 'motp': {
-			const period = info.period || 10
-			return { code: motpString(secretOf(info), info.pin || '', period, info.digits || 6, seconds), period, remaining: period - (nowMs / 1000) % period }
-		}
-		default:
-			return { error: 'unsupported' }
+			case 'totp':
+			case 'steam': {
+				const period = info.period || 30
+				const value = hotpValue(secretOf(info), info.algo, Math.floor(seconds / period))
+				const code = entry.type === 'steam' ? steamString(value, info.digits || 5) : digitsString(value, info.digits || 6)
+				return { code, period, remaining: period - (nowMs / 1000) % period }
+			}
+			case 'hotp':
+				return { code: digitsString(hotpValue(secretOf(info), info.algo, info.counter || 0), info.digits || 6), period: 0, remaining: 0 }
+			case 'motp': {
+				const period = info.period || 10
+				return { code: motpString(secretOf(info), info.pin || '', period, info.digits || 6, seconds), period, remaining: period - (nowMs / 1000) % period }
+			}
+			default:
+				return { error: 'unsupported' }
 		}
 	} catch {
 		return { error: 'invalid' }

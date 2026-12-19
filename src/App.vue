@@ -123,7 +123,7 @@
 						<NcLoadingIcon v-if="busy" :size="20" />
 						<NcIconSvgWrapper v-else :path="mdiLockOpenVariantOutline" />
 					</template>
-					{{ busy ? t('Unlocking …') : t('Unlock') }}
+					{{ busy ? t('Unlocking …') : t('Unlock') }}
 				</NcButton>
 				<NcProgressBar v-if="busy && progress < 1" :value="progress * 100" class="unlock__progress" />
 				<NcButton variant="tertiary" class="unlock__settings" @click="settingsOpen = true">
@@ -163,27 +163,27 @@
 						:show-trailing-button="search !== ''"
 						@trailing-button-click="search = ''"
 						@keydown.enter="copyFirst" />
-				<NcButton variant="tertiary"
-					:aria-label="sortByName ? t('Sorted A–Z; sort like the Aegis app') : t('Sorted like the Aegis app; sort A–Z')"
-					:title="sortByName ? t('Sorted A–Z; sort like the Aegis app') : t('Sorted like the Aegis app; sort A–Z')"
-					:pressed="sortByName"
-					class="codes__sort"
-					@update:pressed="saveSettings({ sort: $event ? 'name' : 'aegis' })">
-					<template #icon>
-						<NcIconSvgWrapper :path="mdiSortAlphabeticalAscending" />
-					</template>
-				</NcButton>
-				<NcButton variant="tertiary"
-					:aria-label="t('Compact list')"
-					:title="t('Compact list')"
-					:pressed="compact"
-					class="codes__compact"
-					@update:pressed="saveSettings({ compact: $event })">
-					<template #icon>
-						<NcIconSvgWrapper :path="mdiViewHeadline" />
-					</template>
-				</NcButton>
-			</div>
+					<NcButton variant="tertiary"
+						:aria-label="sortByName ? t('Sorted A–Z; sort like the Aegis app') : t('Sorted like the Aegis app; sort A–Z')"
+						:title="sortByName ? t('Sorted A–Z; sort like the Aegis app') : t('Sorted like the Aegis app; sort A–Z')"
+						:pressed="sortByName"
+						class="codes__sort"
+						@update:pressed="saveSettings({ sort: $event ? 'name' : 'aegis' })">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiSortAlphabeticalAscending" />
+						</template>
+					</NcButton>
+					<NcButton variant="tertiary"
+						:aria-label="t('Compact list')"
+						:title="t('Compact list')"
+						:pressed="compact"
+						class="codes__compact"
+						@update:pressed="saveSettings({ compact: $event })">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiViewHeadline" />
+						</template>
+					</NcButton>
+				</div>
 				<NcNoteCard v-if="encrypted === false" type="warning">
 					{{ t('This export is not encrypted. Anyone with access to your files can read your secrets: use encrypted backups.') }}
 				</NcNoteCard>
@@ -218,6 +218,7 @@
 <script>
 import { mdiAlertCircleOutline, mdiCogOutline, mdiFolderOutline, mdiLockOpenVariantOutline, mdiLockOutline, mdiMagnify, mdiShieldKeyOutline, mdiSortAlphabeticalAscending, mdiStarOutline, mdiViewHeadline } from '@mdi/js'
 import { getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
+import { markRaw } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
 import NcAppNavigationCaption from '@nextcloud/vue/components/NcAppNavigationCaption'
@@ -232,11 +233,10 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcPasswordField from '@nextcloud/vue/components/NcPasswordField'
 import NcProgressBar from '@nextcloud/vue/components/NcProgressBar'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
-import { markRaw } from 'vue'
-import { api } from './api.js'
-import { ClipboardClearer } from './clipboard.js'
 import EntryCard from './components/EntryCard.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
+import { api } from './api.js'
+import { ClipboardClearer } from './clipboard.js'
 import { clearCache, codeFor } from './otp.js'
 import { copyText, formatDateTime, t } from './util.js'
 import { isEncrypted, mayReplaceSilently, normalise, openDb, unlockMasterKey, VaultError } from './vault.js'
@@ -341,7 +341,7 @@ export default {
 		},
 	},
 	watch: {
-		'status.settings.clearClipboard'(on) {
+		'status.settings.clearClipboard': function(on) {
 			if (!on) this.clipboard.cancel()
 		},
 		phase(phase) {
@@ -484,7 +484,9 @@ export default {
 				const generation = this.generation
 				let key = null
 				if (this.encrypted) {
-					key = await unlockMasterKey(this.vault, this.password, (p) => { this.progress = p })
+					key = await unlockMasterKey(this.vault, this.password, (p) => {
+						this.progress = p
+					})
 				}
 				if (!(await this.load(key, generation))) return
 				this.masterKey = key
@@ -528,7 +530,9 @@ export default {
 			if (this.reveal && this.revealed !== entry.uuid) {
 				this.revealed = entry.uuid
 				clearTimeout(this.revealTimer)
-				this.revealTimer = setTimeout(() => { this.revealed = '' }, REVEAL_MS)
+				this.revealTimer = setTimeout(() => {
+					this.revealed = ''
+				}, REVEAL_MS)
 			}
 			try {
 				await copyText(code)
@@ -571,7 +575,7 @@ export default {
 					.allowDirectories(true)
 					.setMimeTypeFilter(['httpd/unix-directory'])
 					.startAt(this.status.settings.folder || '/')
-					.setButtonFactory((nodes, currentPath) => [{
+					.setButtonFactory((nodes) => [{
 						label: nodes.length ? t('Choose {name}', { name: nodes[0].displayname || nodes[0].basename }) : t('Choose this folder'),
 						variant: 'primary',
 						callback: () => {},

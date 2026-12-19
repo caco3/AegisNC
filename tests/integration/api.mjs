@@ -27,7 +27,9 @@ async function call(user, method, path, body) {
 	let json = null
 	try {
 		json = JSON.parse(text)
-	} catch {}
+	} catch {
+		// not JSON: callers check the status and text
+	}
 	return { status: res.status, headers: res.headers, text, json }
 }
 

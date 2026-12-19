@@ -8,3 +8,4 @@ node_modules/
 .phpunit.cache/
 .phpunit.result.cache
 /tests/integration/results/
+.php-cs-fixer.cache

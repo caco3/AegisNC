@@ -10,7 +10,7 @@ rm -rf build/aegisnc && mkdir -p build/aegisnc
 rsync -a \
 	--exclude '.git*' --exclude '.github' --exclude 'build' --exclude 'node_modules' --exclude 'vendor' --exclude 'src' \
 	--exclude 'tests' --exclude 'tools' --exclude 'docs' --exclude '*.md' --exclude 'package*.json' --exclude 'composer.*' \
-	--exclude 'phpunit.xml' --exclude '.phpunit*' --exclude '*.map' --exclude 'vite.config.js' --exclude 'vitest.config.js' \
+	--exclude 'phpunit.xml' --exclude '.phpunit*' --exclude '.php-cs-fixer*' --exclude 'psalm.xml' --exclude 'eslint.config.mjs' --exclude '*.map' --exclude 'vite.config.js' --exclude 'vitest.config.js' \
 	./ build/aegisnc/
 cp README.md CHANGELOG.md SECURITY.md LICENSE build/aegisnc/
 tar -czf "build/aegisnc-$VERSION.tar.gz" -C build aegisnc

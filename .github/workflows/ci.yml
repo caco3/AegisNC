@@ -29,6 +29,12 @@ jobs:
       - run: composer install --no-interaction --no-progress
       - name: Unit tests
         run: vendor/bin/phpunit
+      - name: Coding standard (php-cs-fixer, Nextcloud rules)
+        if: matrix.php == '8.2'
+        run: composer cs:check
+      - name: Static analysis (Psalm)
+        if: matrix.php == '8.2'
+        run: composer psalm
 
   frontend:
     name: Frontend
@@ -40,6 +46,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: ESLint (Nextcloud rules)
+        run: npm run lint
       - name: Unit tests
         run: npm test
       - name: Validate appinfo/info.xml against the App Store schema

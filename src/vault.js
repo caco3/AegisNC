@@ -91,6 +91,7 @@ async function aesGcmDecrypt(key, nonce, ciphertext, tag) {
 
 /**
  * Unwraps the master key with the password. Returns a non-extractable CryptoKey.
+ *
  * @param {object} vault the parsed vault file
  * @param {string} password
  * @param {(fraction: number) => void} [onProgress] scrypt progress, 0..1

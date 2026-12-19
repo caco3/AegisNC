@@ -69,7 +69,7 @@ async function waitText(text, timeout = 30_000) {
 		await page.screenshot({ path: join(SHOTS, 'failure.png') })
 		console.log('--- page text ---\n' + (await page.evaluate(() => document.body.innerText)).slice(0, 1500))
 		console.log('--- errors ---\n' + errors.join('\n'))
-		throw new Error(`"${text}" did not appear`)
+		throw new Error(`"${text}" did not appear`, { cause: e })
 	}
 }
 
