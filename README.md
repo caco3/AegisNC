@@ -46,9 +46,12 @@ This app is developed with AI assistance (Claude), reviewed and tested by the au
 npm ci && npm run build      # frontend -> js/
 npm test                     # Vitest: decryption, OTP algorithms (tests/js)
 composer install && vendor/bin/phpunit   # PHP unit tests (tests/Unit)
+tools/package.sh             # release archive build/aegisnc-<version>.tar.gz
 tools/deploy.sh <ssh-host> [nextcloud-dir] [occ-prefix]
 NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs   # browser test, needs the demo vault
 ```
+
+Releases and the Nextcloud App Store: [docs/APPSTORE.md](docs/APPSTORE.md).
 
 `tools/make-demo-vault.py <dir>` writes a vault with invented entries (password `Demo-Aegis-1`),
 encrypted by a Python implementation that is independent of the app's JavaScript.

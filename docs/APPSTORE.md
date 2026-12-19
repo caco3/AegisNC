@@ -1,0 +1,87 @@
+# Publishing on the Nextcloud App Store
+
+Steps from the [App Store developer guide](https://nextcloudappstore.readthedocs.io/en/latest/developer.html).
+Steps 0–3 are done once by the maintainer; after that every release is published by pushing a tag.
+
+## Already in place
+
+- `appinfo/info.xml` validates against the [App Store schema](https://apps.nextcloud.com/schema/apps/info.xsd)
+  (checked in CI and before each release): SPDX licence `AGPL-3.0-or-later`, author, categories (security, tools),
+  website, bug tracker, repository, screenshots (HTTPS, each under 2 MiB), Nextcloud 33–35, PHP 8.2+.
+- `CHANGELOG.md` in Keep a Changelog format; the App Store imports the `## <version>` entry of each release.
+- `SECURITY.md` for private vulnerability reports.
+- Release archive `aegisnc-<version>.tar.gz` with a single top-level folder `aegisnc/` (`tools/package.sh`),
+  without `.git`, `node_modules`, sources or tests.
+- Uninstall cleanup (repair step `OCA\AegisNC\Migration\Uninstall` deletes the per-user settings), as the App
+  Store rules require. AegisNC has no database tables and no app data; vault files are never touched.
+- The name does not contain "Nextcloud" (App Store rule).
+- The repository is public, so the screenshot URLs and release downloads work.
+
+## 0. Name (once, before the first submission)
+
+The app name and ID contain "Aegis", the name of the Aegis Authenticator app, which this app is not
+part of. The Aegis project has no trademark policy, and other tools use the name too, but before
+publishing ask the Aegis maintainers (GitHub Discussions of beemdevelopment/Aegis) whether "AegisNC"
+is fine. If not, rename it now: the App ID cannot be changed after registration.
+
+## 1. Certificate (once)
+
+```sh
+mkdir -p ~/.nextcloud/certificates && cd ~/.nextcloud/certificates
+openssl req -nodes -newkey rsa:4096 -keyout aegisnc.key -out aegisnc.csr -subj "/CN=aegisnc"
+```
+
+Keep `aegisnc.key` secret and never commit it. Submit `aegisnc.csr` at
+https://apps.nextcloud.com/developer/apps/submit (App ID `aegisnc`, repository https://github.com/caco3/AegisNC).
+This opens a pull request on [nextcloud/app-certificate-requests](https://github.com/nextcloud/app-certificate-requests).
+After it is merged, save the signed certificate as `~/.nextcloud/certificates/aegisnc.crt`.
+
+## 2. Register the app (once)
+
+```sh
+echo -n "aegisnc" | openssl dgst -sha512 -sign ~/.nextcloud/certificates/aegisnc.key | openssl base64
+```
+
+Paste the certificate and this signature at https://apps.nextcloud.com/developer/apps/new.
+
+## 3. Repository secrets (once)
+
+In GitHub → Settings → Secrets and variables → Actions:
+
+- `APP_PRIVATE_KEY`: the content of `aegisnc.key`
+- `APPSTORE_TOKEN`: the API token from https://apps.nextcloud.com/account/token
+
+Without these secrets the Release workflow still creates the GitHub release and skips the App Store upload.
+
+## 4. Each release
+
+1. Set `<version>` in `appinfo/info.xml` (and `package.json`) and add a `## <version> – <date>` section to `CHANGELOG.md`.
+2. Run the tests: `npm test`, `vendor/bin/phpunit` and, against a test Nextcloud, `tests/ui/smoke.mjs` (see `tests/README.md`).
+3. Commit, then `git tag v<version> && git push origin v<version>`.
+
+The Release workflow (`.github/workflows/release.yml`) runs the tests, validates `info.xml`, checks that the tag
+matches the version, builds the archive, creates the GitHub release with the changelog entry, signs the archive and
+uploads it to the App Store.
+
+Manual alternative:
+
+```sh
+tools/package.sh
+openssl dgst -sha512 -sign ~/.nextcloud/certificates/aegisnc.key build/aegisnc-<version>.tar.gz | openssl base64
+```
+
+Attach the archive to a GitHub release, then enter its download link and the signature at
+https://apps.nextcloud.com/developer/apps/releases/new.
+
+## Installing without the App Store
+
+Download `aegisnc-<version>.tar.gz` from the GitHub releases (or build it with `tools/package.sh`) and:
+
+```sh
+cd /var/www/nextcloud                       # the Nextcloud folder
+sudo tar -xzf aegisnc-<version>.tar.gz -C custom_apps/     # or apps/
+sudo chown -R www-data:www-data custom_apps/aegisnc
+sudo -u www-data php occ app:enable aegisnc
+```
+
+To update, delete the old `custom_apps/aegisnc`, unpack the new archive and run `sudo -u www-data php occ upgrade`.

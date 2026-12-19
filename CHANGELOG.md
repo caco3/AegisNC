@@ -1,13 +1,26 @@
 # Changelog
 
-## 0.1.2
+All notable changes to AegisNC. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## 0.1.3 – 2026-12-19
+
+### Added
+- Uninstalling the app deletes its per-user settings (App Store requirement). Vault files are never touched.
+- docs/APPSTORE.md: how to publish on the Nextcloud App Store.
+
+## 0.1.2 – 2026-12-19
+
+### Fixed
 
 - English users whose browser prefers German no longer get the German texts (Nextcloud fell back to the
   browser language because the app had no British English file).
 
-## 0.1.1
+## 0.1.1 – 2026-12-19
 
-Security hardening after an audit:
+### Security
+Hardening after an audit:
 
 - Only the user's own files count as vaults: files in folders shared by others are ignored, so a
   planted backup cannot replace your codes. Time stamps far in the future are not believed.
@@ -21,7 +34,9 @@ Security hardening after an audit:
 - Notes are not shown in the tooltip while codes are hidden.
 - The vault file is passed to the browser byte for byte; clear message on non-https pages.
 
-## 0.1.0
+## 0.1.0 – 2026-12-19
+
+### Added
 
 - First version: shows the codes of the newest Aegis backup or export in a chosen folder (or found by
   searching your files), decrypted in the browser.
