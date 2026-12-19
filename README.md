@@ -58,6 +58,19 @@ code your Nextcloud delivers to the browser).
 Nextcloud 33–35. Download `aegisnc-<version>.tar.gz` from the releases, unpack it into
 `apps/` (or `custom_apps/`) and enable *AegisNC* under *Apps*, or `php occ app:enable aegisnc`.
 
+### Updating
+
+Replace the app's folder with the new version, then run the upgrade on the command line:
+
+```sh
+php occ upgrade        # in a container: ./occ upgrade, from the Nextcloud folder
+```
+
+Until then Nextcloud shows "Update required" and blocks the web interface. This is normal after any app update, since the
+version in `appinfo/info.xml` differs from the installed one. If the browser upgrade is turned off in `config.php`
+(message "Please use the command line updater"), `occ upgrade` is the only way. If it stays in maintenance mode afterwards:
+`php occ maintenance:mode --off`.
+
 ## Development
 
 This app is developed with AI assistance (Claude), reviewed and tested by the author.
