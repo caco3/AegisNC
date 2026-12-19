@@ -18,6 +18,8 @@ rsync -a \
 cp README.md CHANGELOG.md SECURITY.md LICENSE build/aegisnc/
 sed -i "s|<version>[^<]*</version>|<version>$VERSION</version>|" build/aegisnc/appinfo/info.xml
 grep -q "<version>$VERSION</version>" build/aegisnc/appinfo/info.xml || { echo "version not written to info.xml" >&2; exit 1; }
+# The settings window shows the version baked into the bundle (vite.config.js).
+[ "${SKIP_BUILD:-}" = 1 ] || grep -q "\"$VERSION\"" build/aegisnc/js/aegisnc-main.mjs || { echo "version not in the built bundle" >&2; exit 1; }
 rm -f build/aegisnc-*.tar.gz
 tar -czf "build/aegisnc-$NAME.tar.gz" -C build aegisnc
 echo "build/aegisnc-$NAME.tar.gz"
