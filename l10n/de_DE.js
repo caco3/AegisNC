@@ -48,7 +48,7 @@ OC.L10N.register(
     "Aegis saves every backup under a new name. With this on, the newest backup next to the chosen file is used; with it off, always exactly the chosen file.": "Aegis speichert jedes Backup unter einem neuen Namen. Ist dies eingeschaltet, wird das neueste Backup neben der gewählten Datei verwendet; sonst immer genau die gewählte Datei.",
     "Choose vault file": "Tresor-Datei wählen",
     "Choose your Aegis vault file: a backup (aegis-backup-….json) or export that your phone saves into Nextcloud.": "Wählen Sie Ihre Aegis-Tresor-Datei: ein Backup (aegis-backup-….json) oder einen Export, den Ihr Telefon in Nextcloud speichert.",
-    "Let Aegis back up automatically into a folder that syncs to Nextcloud, and choose one of the backups here.": "Lassen Sie Aegis automatisch in einen Ordner sichern, der mit Nextcloud synchronisiert wird, und wählen Sie hier eines der Backups.",
+    "Let Aegis back up automatically into a folder that syncs to Nextcloud, and choose one of its backup files here. Newer backups in that folder are then used automatically, unless you turn that off below.": "Lassen Sie Aegis automatisch in einen Ordner sichern, der mit Nextcloud synchronisiert wird, und wählen Sie hier eine der Backup-Dateien. Neuere Backups in diesem Ordner werden dann automatisch verwendet, ausser Sie schalten das unten aus.",
     "Newer backup in use: {name} ({date})": "Neueres Backup in Verwendung: {name} ({date})",
     "No vault file chosen": "Keine Tresor-Datei gewählt",
     "The file is not there any more.": "Die Datei ist nicht mehr vorhanden.",

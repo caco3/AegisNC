@@ -7,6 +7,7 @@ All notable changes to AegisNC. The format follows [Keep a Changelog](https://ke
 ### Changed
 - The settings window no longer shows Nextcloud's version note ("AegisNC 0.0.0").
 - The apps menu shows the full name AegisNC instead of "Aegis".
+- The hint in the settings window matches the current behaviour: you choose a backup file, newer backups in the same folder are used automatically.
 - README: how to update the app (`occ upgrade`, "Update required" in the browser).
 
 ## 0.2.0 – 2026-12-19

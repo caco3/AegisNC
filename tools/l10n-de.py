@@ -78,9 +78,9 @@ T = {
     'Choose your Aegis vault file: a backup (aegis-backup-….json) or export that your phone saves into Nextcloud.': (
         'Wähle deine Aegis-Tresor-Datei: ein Backup (aegis-backup-….json) oder einen Export, den dein Telefon in Nextcloud speichert.',
         'Wählen Sie Ihre Aegis-Tresor-Datei: ein Backup (aegis-backup-….json) oder einen Export, den Ihr Telefon in Nextcloud speichert.'),
-    'Let Aegis back up automatically into a folder that syncs to Nextcloud, and choose one of the backups here.': (
-        'Lass Aegis automatisch in einen Ordner sichern, der mit Nextcloud synchronisiert wird, und wähle hier eines der Backups.',
-        'Lassen Sie Aegis automatisch in einen Ordner sichern, der mit Nextcloud synchronisiert wird, und wählen Sie hier eines der Backups.'),
+    'Let Aegis back up automatically into a folder that syncs to Nextcloud, and choose one of its backup files here. Newer backups in that folder are then used automatically, unless you turn that off below.': (
+        'Lass Aegis automatisch in einen Ordner sichern, der mit Nextcloud synchronisiert wird, und wähle hier eine der Backup-Dateien. Neuere Backups in diesem Ordner werden dann automatisch verwendet, ausser du schaltest das unten aus.',
+        'Lassen Sie Aegis automatisch in einen Ordner sichern, der mit Nextcloud synchronisiert wird, und wählen Sie hier eine der Backup-Dateien. Neuere Backups in diesem Ordner werden dann automatisch verwendet, ausser Sie schalten das unten aus.'),
     'Newer backup in use: {name} ({date})': 'Neueres Backup in Verwendung: {name} ({date})',
     'No vault file chosen': 'Keine Tresor-Datei gewählt',
     'The file is not there any more.': 'Die Datei ist nicht mehr vorhanden.',

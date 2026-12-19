@@ -7,7 +7,7 @@
 		@update:open="$emit('update:open', $event)">
 		<NcAppSettingsSection id="aegisnc-vault" :name="t('Vault')">
 			<p class="settings__hint">
-				{{ t('Let Aegis back up automatically into a folder that syncs to Nextcloud, and choose one of the backups here.') }}
+				{{ t('Let Aegis back up automatically into a folder that syncs to Nextcloud, and choose one of its backup files here. Newer backups in that folder are then used automatically, unless you turn that off below.') }}
 			</p>
 			<p class="settings__folder">
 				<NcIconSvgWrapper :path="mdiFileKeyOutline" :size="20" />
