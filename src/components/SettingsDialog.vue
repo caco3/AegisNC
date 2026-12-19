@@ -1,0 +1,111 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<template>
+	<NcAppSettingsDialog :open="open"
+		:name="t('AegisNC settings')"
+		show-navigation
+		@update:open="$emit('update:open', $event)">
+		<NcAppSettingsSection id="aegisnc-vault" :name="t('Vault')">
+			<p class="settings__hint">
+				{{ t('AegisNC uses the newest Aegis backup or export (aegis-backup-….json, aegis-export-….json) in this folder. Let Aegis back up automatically into a folder that syncs to Nextcloud, and new backups show up here by themselves.') }}
+			</p>
+			<p class="settings__folder">
+				<NcIconSvgWrapper :path="mdiFolderOutline" :size="20" />
+				<span>{{ status.settings.folder || t('No folder chosen') }}</span>
+			</p>
+			<p v-if="status.file" class="settings__file">
+				{{ t('Newest file: {name} ({date})', { name: status.file.name, date: formatDateTime(status.file.mtime) }) }}
+			</p>
+			<p v-else-if="status.settings.folder" class="settings__file settings__file--warn">
+				{{ status.folderExists ? t('There is no Aegis backup in this folder.') : t('The folder does not exist any more.') }}
+			</p>
+			<div class="settings__buttons">
+				<NcButton @click="$emit('choose-folder')">
+					{{ t('Choose folder') }}
+				</NcButton>
+				<NcButton @click="$emit('detect')">
+					{{ t('Search my files') }}
+				</NcButton>
+			</div>
+		</NcAppSettingsSection>
+		<NcAppSettingsSection id="aegisnc-security" :name="t('Security')">
+			<p class="settings__hint">
+				{{ t('The vault is decrypted in your browser. Your password and your secrets are never sent to the server and never stored.') }}
+			</p>
+			<NcTextField :model-value="String(status.settings.autolock)"
+				type="number"
+				min="0"
+				max="240"
+				:label="t('Lock after this many idle minutes (0 = only manually)')"
+				@update:model-value="setAutolock" />
+			<NcCheckboxRadioSwitch :model-value="status.settings.reveal"
+				type="switch"
+				@update:model-value="$emit('save', { reveal: $event })">
+				{{ t('Hide codes until they are clicked') }}
+			</NcCheckboxRadioSwitch>
+		</NcAppSettingsSection>
+	</NcAppSettingsDialog>
+</template>
+
+<script>
+import { mdiFolderOutline } from '@mdi/js'
+import NcAppSettingsDialog from '@nextcloud/vue/components/NcAppSettingsDialog'
+import NcAppSettingsSection from '@nextcloud/vue/components/NcAppSettingsSection'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
+import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import NcTextField from '@nextcloud/vue/components/NcTextField'
+import { formatDateTime, t } from '../util.js'
+
+export default {
+	name: 'SettingsDialog',
+	components: { NcAppSettingsDialog, NcAppSettingsSection, NcButton, NcCheckboxRadioSwitch, NcIconSvgWrapper, NcTextField },
+	props: {
+		open: { type: Boolean, default: false },
+		status: { type: Object, required: true },
+	},
+	emits: ['update:open', 'choose-folder', 'detect', 'save'],
+	setup() {
+		return { t, formatDateTime, mdiFolderOutline }
+	},
+	data() {
+		return { autolockTimer: null }
+	},
+	methods: {
+		setAutolock(value) {
+			clearTimeout(this.autolockTimer)
+			const minutes = parseInt(value, 10)
+			if (Number.isNaN(minutes)) return
+			this.autolockTimer = setTimeout(() => this.$emit('save', { autolock: minutes }), 600)
+		},
+	},
+}
+</script>
+
+<style scoped>
+.settings__hint {
+	color: var(--color-text-maxcontrast);
+	margin-bottom: 12px;
+}
+
+.settings__folder {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-weight: bold;
+}
+
+.settings__file {
+	margin: 4px 0 12px 28px;
+	color: var(--color-text-maxcontrast);
+}
+
+.settings__file--warn {
+	color: var(--color-warning-text, var(--color-warning));
+}
+
+.settings__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+</style>

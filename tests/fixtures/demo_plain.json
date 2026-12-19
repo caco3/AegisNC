@@ -1,0 +1,204 @@
+{
+ "version": 3,
+ "entries": [
+  {
+   "type": "totp",
+   "uuid": "3a51d460-b9a4-4366-b26b-18ac5480ae3a",
+   "name": "alice@example.org",
+   "issuer": "Example Mail",
+   "note": "",
+   "favorite": true,
+   "icon": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiNjMjQxMGMiLz48dGV4dCB4PSIzMiIgeT0iNDQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmIj5NPC90ZXh0Pjwvc3ZnPg==",
+   "info": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "algo": "SHA1",
+    "digits": 6,
+    "period": 30
+   },
+   "groups": [
+    "2eb9090b-fb24-403d-8761-b1532d05f7d6"
+   ],
+   "icon_mime": "image/svg+xml",
+   "icon_hash": "c5b424ea959fdc55200ef0e4b5876208f94e6fe041bed557a281d1034050f4dc"
+  },
+  {
+   "type": "totp",
+   "uuid": "95ea6909-7a8a-499d-b09d-ef3da98a406e",
+   "name": "alice",
+   "issuer": "Acme Cloud",
+   "note": "Recovery codes are in the safe",
+   "favorite": true,
+   "icon": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxZDRlZDgiLz48dGV4dCB4PSIzMiIgeT0iNDQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmIj5BPC90ZXh0Pjwvc3ZnPg==",
+   "info": {
+    "secret": "DAEMK3M632J7HCYZCZ2R246GXEHLIZMJ",
+    "algo": "SHA1",
+    "digits": 6,
+    "period": 30
+   },
+   "groups": [
+    "69951541-96d6-455e-8828-4561bae91929"
+   ],
+   "icon_mime": "image/svg+xml",
+   "icon_hash": "cde142310efd666ce47303992a61e3284e984e1dc25d7b0e20d4cd915904d6de"
+  },
+  {
+   "type": "totp",
+   "uuid": "b2f67716-eb6a-4e3d-877d-98bc712c17db",
+   "name": "Alice Example",
+   "issuer": "Demo Bank",
+   "note": "",
+   "favorite": false,
+   "icon": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxNTgwM2QiLz48dGV4dCB4PSIzMiIgeT0iNDQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmIj5CPC90ZXh0Pjwvc3ZnPg==",
+   "info": {
+    "secret": "G2LYZZLBR4Q424BNRLR36T5I3MZLRE5J",
+    "algo": "SHA256",
+    "digits": 8,
+    "period": 30
+   },
+   "groups": [
+    "2eb9090b-fb24-403d-8761-b1532d05f7d6"
+   ],
+   "icon_mime": "image/svg+xml",
+   "icon_hash": "cb38273f0f20836810c25f2eb64ff93e53faf6be6d96ece7a2ea505a2ac8a344"
+  },
+  {
+   "type": "totp",
+   "uuid": "de9fb506-89d5-474a-9b88-daccd7bc23f8",
+   "name": "alice-dev",
+   "issuer": "Code Forge",
+   "note": "",
+   "favorite": false,
+   "icon": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiM3YzNhZWQiLz48dGV4dCB4PSIzMiIgeT0iNDQiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjM0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmIj5DPC90ZXh0Pjwvc3ZnPg==",
+   "info": {
+    "secret": "3K7STMJU6JSNYQ27R5UCSTYKJLYGIDRU",
+    "algo": "SHA512",
+    "digits": 6,
+    "period": 30
+   },
+   "groups": [
+    "69951541-96d6-455e-8828-4561bae91929"
+   ],
+   "icon_mime": "image/svg+xml",
+   "icon_hash": "eba2ded42724de7cc8dbdaca6ae0dc184b8aaca86f8a1957026c790300a2ad88"
+  },
+  {
+   "type": "totp",
+   "uuid": "179f5ff2-2888-45af-84e5-205eb695e57f",
+   "name": "a.example",
+   "issuer": "Intranet VPN",
+   "note": "",
+   "favorite": false,
+   "icon": null,
+   "info": {
+    "secret": "IVPZVFTYOW4BO3CEHZSRQN4BF4NV4IG5",
+    "algo": "SHA1",
+    "digits": 6,
+    "period": 60
+   },
+   "groups": [
+    "69951541-96d6-455e-8828-4561bae91929"
+   ]
+  },
+  {
+   "type": "totp",
+   "uuid": "a58b58fe-f9b6-4211-bdb3-b677c26c9ea4",
+   "name": "alice.example",
+   "issuer": "Photo Share",
+   "note": "",
+   "favorite": false,
+   "icon": null,
+   "info": {
+    "secret": "UHBI2KP5ERKXWTIMACSH53MR7FKQM4N3",
+    "algo": "SHA1",
+    "digits": 6,
+    "period": 30
+   },
+   "groups": [
+    "2eb9090b-fb24-403d-8761-b1532d05f7d6"
+   ]
+  },
+  {
+   "type": "steam",
+   "uuid": "bd4f0bfa-b897-458d-8f1f-94f6c1b3eec3",
+   "name": "alice_plays",
+   "issuer": "Steam",
+   "note": "",
+   "favorite": false,
+   "icon": null,
+   "info": {
+    "secret": "UXKSAL3CK7H73QHAODM4JUTCHSPWPNPV",
+    "algo": "SHA1",
+    "digits": 5,
+    "period": 30
+   },
+   "groups": [
+    "fd5f4988-f317-49b4-84f3-10ea8e93dd11"
+   ]
+  },
+  {
+   "type": "hotp",
+   "uuid": "57b918da-ab71-4265-bff1-b3af59dc7ecf",
+   "name": "serial 0042",
+   "issuer": "Old Hardware Token",
+   "note": "",
+   "favorite": false,
+   "icon": null,
+   "info": {
+    "secret": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ",
+    "algo": "SHA1",
+    "digits": 6,
+    "counter": 1
+   },
+   "groups": []
+  },
+  {
+   "type": "motp",
+   "uuid": "7c44a614-14c7-49fd-b46e-4df063b49d62",
+   "name": "alice",
+   "issuer": "Legacy Portal",
+   "note": "",
+   "favorite": false,
+   "icon": null,
+   "info": {
+    "secret": "5UKWRDFQXKG3JXYD",
+    "algo": "MD5",
+    "digits": 6,
+    "period": 10,
+    "pin": "1234"
+   },
+   "groups": []
+  },
+  {
+   "type": "yandex",
+   "uuid": "0770485c-ac42-4d19-9bf5-0f0e443b9b59",
+   "name": "alice",
+   "issuer": "Yandex",
+   "note": "",
+   "favorite": false,
+   "icon": null,
+   "info": {
+    "secret": "O55WGEVBRGCP3XFR2GXL46NUKI",
+    "algo": "SHA256",
+    "digits": 8,
+    "period": 30,
+    "pin": "5678"
+   },
+   "groups": []
+  }
+ ],
+ "groups": [
+  {
+   "uuid": "69951541-96d6-455e-8828-4561bae91929",
+   "name": "Work"
+  },
+  {
+   "uuid": "2eb9090b-fb24-403d-8761-b1532d05f7d6",
+   "name": "Private"
+  },
+  {
+   "uuid": "fd5f4988-f317-49b4-84f3-10ea8e93dd11",
+   "name": "Games"
+  }
+ ],
+ "icons_optimized": true
+}

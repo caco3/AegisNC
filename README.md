@@ -1,0 +1,58 @@
+# AegisNC
+
+Shows the live one-time codes of your [Aegis Authenticator](https://github.com/beemdevelopment/Aegis) vault in Nextcloud.
+
+Aegis keeps its vault inside the phone, where no other app can read it, but it can write an
+encrypted backup after every change. Let Aegis save those backups into a folder that syncs to
+Nextcloud, and AegisNC shows the codes of the newest backup in your browser.
+
+![Codes](docs/screenshots/codes.png)
+
+## How it works
+
+- AegisNC picks the newest `aegis-backup-*.json` or `aegis-export-*.json` in a folder you choose, or finds
+  it with "Search my files". It checks for newer backups every 30 seconds and while the vault is open
+  loads them without asking for the password again.
+- The vault is **decrypted in your browser** (scrypt + AES-256-GCM, as in Aegis). The server only hands
+  over the encrypted file. The password, the keys and the secrets never leave the browser tab and
+  are never stored; they are dropped when you lock, after a few idle minutes (configurable) or when you close the tab.
+- TOTP, HOTP, Steam and mOTP codes, groups, favourites, icons, notes and search. Click a card
+  (or press Enter in the search field) to copy the code. Optionally, codes stay hidden until clicked.
+- Read-only: add and edit entries in the Aegis app. HOTP codes are shown for the counter in the
+  backup; using one in Aegis advances the counter.
+
+| Unlock | Phone |
+|---|---|
+| ![Unlock](docs/screenshots/unlock.png) | ![Phone](docs/screenshots/phone.png) |
+
+## Set up Aegis
+
+In Aegis: *Settings → Backups → Automatically back up the vault*, and choose a folder that your
+Nextcloud syncs (in Android's folder picker you can pick the Nextcloud app directly). If you set a
+separate backup password, unlock AegisNC with that one.
+
+Unencrypted exports work too, but anyone with access to your files can then read your secrets.
+
+## Install
+
+Nextcloud 33–35. Download `aegisnc-<version>.tar.gz` from the releases, unpack it into
+`apps/` (or `custom_apps/`) and enable *AegisNC* under *Apps*, or `php occ app:enable aegisnc`.
+
+## Development
+
+```sh
+npm ci && npm run build      # frontend -> js/
+npm test                     # Vitest: decryption, OTP algorithms (tests/js)
+composer install && vendor/bin/phpunit   # PHP unit tests (tests/Unit)
+tools/deploy.sh <ssh-host> [nextcloud-dir] [occ-prefix]
+NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs   # browser test, needs the demo vault
+```
+
+`tools/make-demo-vault.py <dir>` writes a vault with invented entries (password `Demo-Aegis-1`),
+encrypted by a Python implementation that is independent of the app's JavaScript.
+
+## Licence
+
+AGPL-3.0-or-later. Not affiliated with the Aegis project or Nextcloud GmbH; "Aegis" names the app
+this one reads the backups of. No code of Aegis is used; the vault format is documented in Aegis'
+[docs/vault.md](https://github.com/beemdevelopment/Aegis/blob/master/docs/vault.md). Developed with AI assistance.
