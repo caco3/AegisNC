@@ -51,12 +51,13 @@ The version is never written by hand: `tools/version.sh` takes it from the last 
 tags get `X.Y.Z-<commits since the tag>` in `info.xml` (Nextcloud sees them as newer than `X.Y.Z`) and the
 archive name `aegisnc-X.Y.Z+<commits>-<hash>.tar.gz`.
 
-1. Rename `## [Unreleased]` in `CHANGELOG.md` to `## <version> – <date>` (and start a new empty `[Unreleased]`).
+1. Rename `## [Unreleased]` in `CHANGELOG.md` to `## <version> – <date>` (and start a new empty `[Unreleased]`);
+   the Release workflow refuses a tag without that section.
 2. Run the tests: `npm test`, `vendor/bin/phpunit` and `tests/integration/run.sh` (see `tests/README.md`).
-3. Commit, then `git tag v<version> && git push origin v<version>`.
+3. Commit, then `git tag -a v<version> -m "AegisNC <version>" && git push origin v<version>`.
 
 The Release workflow (`.github/workflows/release.yml`) runs the tests, validates `info.xml`, checks that the tag
-is a `vX.Y.Z` version, builds the archive and creates the GitHub release with the changelog entry.
+is the version of the commit and has a CHANGELOG section, builds the archive, validates the packed `info.xml` and creates the GitHub release with the changelog entry.
 
 ## 4. Upload to the App Store (started by hand)
 

@@ -18,6 +18,12 @@ SSH=${AEGISNC_SSH:-ssh}
 APP_ID=aegisnc
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
+# The version comes from git: uncommitted changes would be deployed under the version of the last commit,
+# and browsers would keep the old scripts (Nextcloud's cache-buster is the version).
+if [ -n "$(git -C "$ROOT" status --porcelain)" ] && [ "${ALLOW_DIRTY:-}" != 1 ]; then
+	echo "Uncommitted changes: commit first (or ALLOW_DIRTY=1)." >&2
+	exit 1
+fi
 # The packed app (version from git written into appinfo/info.xml), not the source tree.
 (cd "$ROOT" && tools/package.sh >/dev/null)
 SRC=$ROOT/build/aegisnc/

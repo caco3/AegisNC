@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Builds the frontend and packs the app as build/aegisnc-<build>.tar.gz (App Store layout: aegisnc/...).
+# Builds the frontend and packs the app as build/aegisnc-<name>.tar.gz (App Store layout: aegisnc/...).
 # The version comes from git (tools/version.sh) and is written into the packed appinfo/info.xml;
 # the one in the repository stays 0.0.0. Prints the path of the archive.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
-eval "$(tools/version.sh)"
+VERSION=$(tools/version.sh)
+NAME=$(tools/version.sh --name)
 [ "${SKIP_BUILD:-}" = 1 ] || npm run build --silent >&2
 rm -rf build/aegisnc && mkdir -p build/aegisnc
 rsync -a \
@@ -17,5 +18,5 @@ rsync -a \
 cp README.md CHANGELOG.md SECURITY.md LICENSE build/aegisnc/
 sed -i "s|<version>[^<]*</version>|<version>$VERSION</version>|" build/aegisnc/appinfo/info.xml
 grep -q "<version>$VERSION</version>" build/aegisnc/appinfo/info.xml || { echo "version not written to info.xml" >&2; exit 1; }
-tar -czf "build/aegisnc-$BUILD.tar.gz" -C build aegisnc
-echo "build/aegisnc-$BUILD.tar.gz"
+tar -czf "build/aegisnc-$NAME.tar.gz" -C build aegisnc
+echo "build/aegisnc-$NAME.tar.gz"

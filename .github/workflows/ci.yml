@@ -52,15 +52,19 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm test
-      - name: Validate appinfo/info.xml against the App Store schema
+      - name: Build and package
+        id: package
+        # Version from git (last tag v<x.y.z> + commits): aegisnc-0.2.0+3-5ff66621.tar.gz, info.xml 0.2.0-3
+        run: |
+          file=$(tools/package.sh | tail -1)
+          echo "name=$(basename "$file" .tar.gz)" >> "$GITHUB_OUTPUT"
+      - name: Validate the packed appinfo/info.xml against the App Store schema
         run: |
           sudo apt-get install -y -qq libxml2-utils >/dev/null
           curl -sSfo "$RUNNER_TEMP/info.xsd" https://apps.nextcloud.com/schema/apps/info.xsd
-          xmllint --noout --schema "$RUNNER_TEMP/info.xsd" appinfo/info.xml
-      - name: Build and package
-        run: tools/package.sh
+          xmllint --noout --schema "$RUNNER_TEMP/info.xsd" appinfo/info.xml build/aegisnc/appinfo/info.xml
       - uses: actions/upload-artifact@v4
         with:
-          name: aegisnc-app
+          name: ${{ steps.package.outputs.name }}
           path: build/aegisnc-*.tar.gz
           if-no-files-found: error

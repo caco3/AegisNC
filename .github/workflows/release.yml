@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Push a tag like v0.2.0 to publish a release; the version comes from the tag (tools/version.sh).
+# Push a tag like v0.2.0 to publish a release with the app package; the tag is the version
+# (tools/version.sh writes it into the packed appinfo/info.xml).
 # Publishing on the Nextcloud App Store is started by hand: workflow "App Store" (appstore.yml).
 name: Release
 
@@ -23,18 +24,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Validate appinfo/info.xml
+      - name: Check version
+        run: |
+          version=$(tools/version.sh)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME is not the version of this commit ($version)"; exit 1; }
+          grep -q "^## $version " CHANGELOG.md || { echo "CHANGELOG.md has no section ## $version"; exit 1; }
+      - name: Package
+        run: tools/package.sh
+      - name: Validate the packed appinfo/info.xml
         run: |
           sudo apt-get install -y -qq libxml2-utils >/dev/null
           curl -sSfo "$RUNNER_TEMP/info.xsd" https://apps.nextcloud.com/schema/apps/info.xsd
-          xmllint --noout --schema "$RUNNER_TEMP/info.xsd" appinfo/info.xml
-      - name: Check that the tag is a version
-        run: |
-          eval "$(tools/version.sh)"
-          [ "v$VERSION" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME is not a vX.Y.Z version tag (got $VERSION)"; exit 1; }
-          grep -q "^## ${VERSION} " CHANGELOG.md || echo "::warning::CHANGELOG.md has no '## ${VERSION}' section"
-      - name: Package
-        run: tools/package.sh
+          xmllint --noout --schema "$RUNNER_TEMP/info.xsd" build/aegisnc/appinfo/info.xml
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

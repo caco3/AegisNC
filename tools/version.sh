@@ -1,32 +1,34 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Prints the version of the checked-out commit, taken from git (never set by hand):
-#   VERSION  for appinfo/info.xml: the last tag vX.Y.Z, plus "-<commits since>" after it
-#            (Nextcloud orders 0.1.4 < 0.1.4-3 < 0.1.4-10 < 0.1.5)
-#   BUILD    for file names: X.Y.Z on a tag, else X.Y.Z+<commits>-<hash>; "-dirty" with uncommitted changes
-# Without any tag yet: 0.0.0 and the number of all commits. Use: eval "$(tools/version.sh)"
+# The app version comes from git, never from a file: the last tag v<x.y.z> plus the commits since.
+#   tools/version.sh          app version for appinfo/info.xml: x.y.z on the tag, x.y.z-<commits> after it
+#   tools/version.sh --name   for file names: x.y.z on the tag, x.y.z+<commits>-<hash> after it (8 characters
+#                             of the commit); "-dirty" is added when there are uncommitted changes
+#   tools/version.sh --tag    the tag x.y.z alone
+# info.xml must match the App Store schema (x.y.z or x.y.z-<pre-release>): no "+" there. Nextcloud
+# compares versions with PHP's version_compare, for which x.y.z-3 is newer than x.y.z and older than
+# the next tag, so every commit is an upgrade and gets a new script cache-buster.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-git rev-parse --git-dir >/dev/null 2>&1 || { echo "tools/version.sh: not a git checkout" >&2; exit 1; }
-HASH=$(git rev-parse --short=8 HEAD)
-if DESC=$(git describe --tags --match 'v[0-9]*.[0-9]*.[0-9]*' --long --abbrev=8 2>/dev/null); then
-	[[ $DESC =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-([0-9]+)-g[0-9a-f]+$ ]] || { echo "tools/version.sh: unexpected tag: $DESC" >&2; exit 1; }
-	TAG=${BASH_REMATCH[1]}
-	COUNT=${BASH_REMATCH[2]}
-else
-	TAG=0.0.0
-	COUNT=$(git rev-list --count HEAD)
-fi
-if [ "$COUNT" = 0 ]; then
-	VERSION=$TAG
-	BUILD=$TAG
-else
-	VERSION=$TAG-$COUNT
-	BUILD=$TAG+$COUNT-$HASH
-fi
-if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-	BUILD=$BUILD-dirty
-fi
-echo "VERSION=$VERSION"
-echo "BUILD=$BUILD"
-echo "HASH=$HASH"
+
+describe=$(git describe --tags --long --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null) || {
+	echo "No version tag v<x.y.z> found in the git history (a shallow clone needs fetch-depth: 0)." >&2
+	exit 1
+}
+# v0.2.0-3-g5ff6662
+tag=${describe%-*-g*}
+tag=${tag#v}
+rest=${describe#"v$tag-"}
+count=${rest%%-g*}
+hash=$(git rev-parse --short=8 HEAD)
+
+case "${1:-}" in
+	--name)
+		if [ "$count" = 0 ]; then name=$tag; else name=$tag+$count-$hash; fi
+		[ -z "$(git status --porcelain --untracked-files=no)" ] || name=$name-dirty
+		echo "$name"
+		;;
+	--tag) echo "$tag" ;;
+	'') if [ "$count" = 0 ]; then echo "$tag"; else echo "$tag-$count"; fi ;;
+	*) echo "Usage: $0 [--name|--tag]" >&2; exit 2 ;;
+esac
