@@ -4,7 +4,7 @@ All notable changes to AegisNC. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
-## 0.1.4 – 2026-12-19
+## 0.2.0 – 2026-12-19
 
 ### Changed
 - You choose the vault **file** in the file picker instead of a folder; the choice is kept. "Search my

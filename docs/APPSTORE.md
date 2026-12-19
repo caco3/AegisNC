@@ -44,16 +44,7 @@ echo -n "aegisnc" | openssl dgst -sha512 -sign ~/.nextcloud/certificates/aegisnc
 
 Paste the certificate and this signature at https://apps.nextcloud.com/developer/apps/new.
 
-## 3. Repository secrets (once)
-
-In GitHub → Settings → Secrets and variables → Actions:
-
-- `APP_PRIVATE_KEY`: the content of `aegisnc.key`
-- `APPSTORE_TOKEN`: the API token from https://apps.nextcloud.com/account/token
-
-Without these secrets the Release workflow still creates the GitHub release and skips the App Store upload.
-
-## 4. Each release
+## 3. Each release
 
 The version is never written by hand: `tools/version.sh` takes it from the last git tag `vX.Y.Z`, and
 `tools/package.sh` writes it into the packed `appinfo/info.xml` (the repository keeps `0.0.0`). Builds between
@@ -65,18 +56,19 @@ archive name `aegisnc-X.Y.Z+<commits>-<hash>.tar.gz`.
 3. Commit, then `git tag v<version> && git push origin v<version>`.
 
 The Release workflow (`.github/workflows/release.yml`) runs the tests, validates `info.xml`, checks that the tag
-is a `vX.Y.Z` version, builds the archive, creates the GitHub release with the changelog entry, signs the archive and
-uploads it to the App Store.
+is a `vX.Y.Z` version, builds the archive and creates the GitHub release with the changelog entry.
 
-Manual alternative:
+## 4. Upload to the App Store (by hand, for now)
+
+Sign exactly the archive attached to the GitHub release (a local build has different bytes):
 
 ```sh
-tools/package.sh
-openssl dgst -sha512 -sign ~/.nextcloud/certificates/aegisnc.key build/aegisnc-<version>.tar.gz | openssl base64
+gh release download v<version> -R caco3/AegisNC -p 'aegisnc-*.tar.gz' -D /tmp/aegisnc-release
+openssl dgst -sha512 -sign ~/.nextcloud/certificates/aegisnc.key /tmp/aegisnc-release/aegisnc-<version>.tar.gz | openssl base64 -A
 ```
 
-Attach the archive to a GitHub release, then enter its download link and the signature at
-https://apps.nextcloud.com/developer/apps/releases/new.
+At https://apps.nextcloud.com/developer/apps/releases/new enter the download link of that archive
+(`https://github.com/caco3/AegisNC/releases/download/v<version>/aegisnc-<version>.tar.gz`) and the signature.
 
 ## Installing without the App Store
 

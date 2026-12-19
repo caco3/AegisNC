@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Push a tag like v0.2.0 to publish a release; the version comes from the tag (tools/version.sh).
-# With the repository secrets APP_PRIVATE_KEY (aegisnc.key) and APPSTORE_TOKEN set, the package
-# is also signed and published on apps.nextcloud.com (see docs/APPSTORE.md).
+# Publishing on the Nextcloud App Store is done by hand for now (docs/APPSTORE.md).
 name: Release
 
 on:
@@ -42,19 +41,3 @@ jobs:
         run: |
           notes=$(awk -v v="${GITHUB_REF_NAME#v}" '$0 ~ "^## " v "( |$)" {on=1; next} /^## / {on=0} on' CHANGELOG.md)
           gh release create "$GITHUB_REF_NAME" build/aegisnc-*.tar.gz --title "$GITHUB_REF_NAME" --notes "$notes"
-      - name: Publish on the Nextcloud App Store
-        env:
-          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
-          APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
-        if: env.APP_PRIVATE_KEY != '' && env.APPSTORE_TOKEN != ''
-        run: |
-          file=$(ls build/aegisnc-*.tar.gz)
-          printf '%s\n' "$APP_PRIVATE_KEY" > "$RUNNER_TEMP/aegisnc.key"
-          signature=$(openssl dgst -sha512 -sign "$RUNNER_TEMP/aegisnc.key" "$file" | openssl base64 -A)
-          rm "$RUNNER_TEMP/aegisnc.key"
-          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$(basename "$file")"
-          jq -n --arg d "$url" --arg s "$signature" \
-            '{download: $d, signature: $s, nightly: false}' > "$RUNNER_TEMP/release.json"
-          curl -sSf -X POST https://apps.nextcloud.com/api/v1/apps/releases \
-            -H "Authorization: Token $APPSTORE_TOKEN" -H 'Content-Type: application/json' \
-            --data @"$RUNNER_TEMP/release.json"
