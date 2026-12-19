@@ -152,6 +152,13 @@
 			<!-- Unlocked -->
 			<div v-else class="codes">
 				<div class="codes__toolbar">
+					<!-- One wheel for the rotation time most codes share, like in the Aegis app. -->
+					<CountdownWheel v-if="hasTimers"
+						class="codes__wheel"
+						:period="wheelPeriod"
+						:remaining="secondsLeft(wheelPeriod, now)"
+						:size="32"
+						:title="t('Codes change every {n} seconds', { n: wheelPeriod })" />
 					<NcTextField ref="search"
 						v-model="search"
 						class="codes__search"
@@ -194,6 +201,7 @@
 						:now="now"
 						:hidden="reveal && revealed !== entry.uuid"
 						:compact="compact"
+						:shared-period="wheelPeriod"
 						@copy="copy" />
 				</ul>
 				<NcEmptyContent v-else :name="search ? t('No matches') : t('No entries')">
@@ -229,11 +237,12 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcPasswordField from '@nextcloud/vue/components/NcPasswordField'
 import NcProgressBar from '@nextcloud/vue/components/NcProgressBar'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
+import CountdownWheel from './components/CountdownWheel.vue'
 import EntryCard from './components/EntryCard.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
 import { api } from './api.js'
 import { ClipboardClearer } from './clipboard.js'
-import { clearCache, codeFor } from './otp.js'
+import { clearCache, codeFor, secondsLeft, sharedPeriod, timerPeriod } from './otp.js'
 import { chosenPath, copyText, formatDateTime, t } from './util.js'
 import { isEncrypted, mayReplaceSilently, normalise, openDb, unlockMasterKey, VaultError } from './vault.js'
 
@@ -251,13 +260,14 @@ function backupSeconds(file) {
 export default {
 	name: 'App',
 	components: {
+		CountdownWheel,
 		EntryCard, NcAppContent, NcAppNavigation, NcAppNavigationCaption, NcAppNavigationItem, NcButton, NcContent,
 		NcCounterBubble, NcEmptyContent, NcIconSvgWrapper, NcLoadingIcon, NcNoteCard, NcPasswordField, NcProgressBar,
 		NcTextField, SettingsDialog,
 	},
 	setup() {
 		return {
-			t, formatDateTime,
+			t, formatDateTime, secondsLeft,
 			mdiAlertCircleOutline, mdiCogOutline, mdiFolderOutline, mdiLockOpenVariantOutline, mdiLockOutline,
 			mdiMagnify, mdiShieldKeyOutline, mdiSortAlphabeticalAscending, mdiStarOutline, mdiViewHeadline,
 		}
@@ -289,6 +299,14 @@ export default {
 		}
 	},
 	computed: {
+		/** Rotation time of the shared wheel: the one most entries use. */
+		wheelPeriod() {
+			return sharedPeriod(this.entries)
+		},
+		/** Whether any entry has the shared period (otherwise the wheel would count down for nothing). */
+		hasTimers() {
+			return this.entries.some((entry) => timerPeriod(entry) === this.wheelPeriod)
+		},
 		unlocked() {
 			return this.phase === 'unlocked'
 		},
@@ -668,6 +686,10 @@ export default {
 
 .codes__search {
 	flex: 1;
+}
+
+.codes__wheel {
+	margin-inline-end: 4px;
 }
 
 .codes__grid.codes__grid--compact {

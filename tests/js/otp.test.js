@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from 'vitest'
-import { base32Decode, codeFor, digitsString, formatCode, hotpValue, motpString, steamString } from '../../src/otp.js'
+import { base32Decode, codeFor, digitsString, formatCode, hotpValue, motpString, secondsLeft, sharedPeriod, steamString, timerPeriod } from '../../src/otp.js'
 import { hexToBytes } from '../../src/vault.js'
 
 const ascii = (s) => new TextEncoder().encode(s)
@@ -89,5 +89,37 @@ describe('formatCode', () => {
 		expect(formatCode('123456', 'totp')).toBe('123 456')
 		expect(formatCode('12345678', 'totp')).toBe('1234 5678')
 		expect(formatCode('PV9M4', 'steam')).toBe('PV9M4')
+	})
+})
+
+describe('shared countdown wheel', () => {
+	const totp = (period) => ({ type: 'totp', info: period ? { period } : {} })
+
+	it('is the period most entries use', () => {
+		expect(sharedPeriod([totp(30), totp(60), totp(30), totp(60), totp(60)])).toBe(60)
+		expect(sharedPeriod([totp(), totp(30), { type: 'steam', info: {} }, totp(60)])).toBe(30)
+	})
+
+	it('ignores HOTP and unsupported entries; 30 when nothing has a timer', () => {
+		expect(sharedPeriod([{ type: 'hotp', info: { counter: 1 } }, { type: 'yandex', info: {} }])).toBe(30)
+		expect(sharedPeriod([])).toBe(30)
+		expect(sharedPeriod([{ type: 'hotp', info: {} }, totp(20)])).toBe(20)
+	})
+
+	it('takes the shorter period on a tie', () => {
+		expect(sharedPeriod([totp(60), totp(20), totp(60), totp(20)])).toBe(20)
+	})
+
+	it('knows each type\'s default rotation time', () => {
+		expect(timerPeriod(totp())).toBe(30)
+		expect(timerPeriod({ type: 'steam', info: {} })).toBe(30)
+		expect(timerPeriod({ type: 'motp', info: {} })).toBe(10)
+		expect(timerPeriod({ type: 'hotp', info: {} })).toBe(0)
+	})
+
+	it('counts the seconds until the next change', () => {
+		expect(secondsLeft(30, 0)).toBe(30)
+		expect(secondsLeft(30, 12_500)).toBeCloseTo(17.5)
+		expect(secondsLeft(60, 59_000)).toBeCloseTo(1)
 	})
 })

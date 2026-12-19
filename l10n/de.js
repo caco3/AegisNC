@@ -24,6 +24,8 @@ OC.L10N.register(
     "No entries": "Keine Einträge",
     "No matches": "Keine Treffer",
     "{n} seconds left": "Noch {n} Sekunden",
+    "Changes every {n} seconds": "Wechselt alle {n} Sekunden",
+    "Codes change every {n} seconds": "Die Codes wechseln alle {n} Sekunden",
     "Search": "Suchen",
     "Security": "Sicherheit",
     "Settings": "Einstellungen",

@@ -2,11 +2,11 @@
 
 | What | Command | Covers |
 |---|---|---|
-| JavaScript | `npm test` | vault decryption (Aegis' official test vault, demo vault v3, wrong password, other master key, plain export), db v1–v3 normalisation, icon types, Aegis issue #95 password bytes, HOTP (RFC 4226), TOTP SHA1/256/512 (RFC 6238), Steam, mOTP (Aegis' vectors), clipboard clearing |
+| JavaScript | `npm test` | vault decryption (Aegis' official test vault, demo vault v3, wrong password, other master key, plain export), db v1–v3 normalisation, icon types, Aegis issue #95 password bytes, HOTP (RFC 4226), TOTP SHA1/256/512 (RFC 6238), Steam, mOTP (Aegis' vectors), clipboard clearing, shared rotation time for the countdown wheel |
 | PHP | `vendor/bin/phpunit` | vault file names, newest-file order, chosen file with and without following newer backups, path normalisation, setting limits |
 | End to end | `tests/integration/run.sh` | everything below, in Docker (Nextcloud 35 with the packed app); also runs in GitHub CI |
 | API and security | `tests/integration/api.mjs` (started by `run.sh`) | login required, nothing chosen = no vault, no search endpoint, chosen file kept, newer backup followed or not, a vault in a folder another user shares can be chosen, no-vault JSON / folders / missing files / `..` paths refused without changing the choice, vault bytes unchanged and not cacheable, setting limits and defaults, settings per user |
-| Browser | `NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs` | CSRF token required, set-up screen, choosing the file in the file picker, wrong/right password, codes equal to `src/otp.js`, favourites first, unsupported types, groups, search, copy, clipboard cleared after 30 s, new backup while unlocked, A–Z sorting and compact list (remembered), lock, hidden codes, back button after leaving the page, settings dialog, phone layout, no browser errors |
+| Browser | `NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs` | CSRF token required, set-up screen, choosing the file in the file picker, wrong/right password, codes equal to `src/otp.js`, one shared countdown wheel and own wheels only for other periods, favourites first, unsupported types, groups, search, copy, clipboard cleared after 30 s, new backup while unlocked, A–Z sorting and compact list (remembered), lock, hidden codes, back button after leaving the page, settings dialog, phone layout, no browser errors |
 
 ## End to end
 

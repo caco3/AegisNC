@@ -155,6 +155,19 @@ for (const entry of demo.entries) {
 }
 check(codesOk, 'every code matches the reference implementation')
 check((await page.content()).includes('YANDEX codes are not supported'), 'unsupported type is labelled')
+// One wheel for the 30 s period most entries share; only entries with another period get their own.
+const wheels = await page.$$eval('.entry .wheel, .codes__toolbar .wheel', (els) => els.map((el) => ({
+	toolbar: !!el.closest('.codes__toolbar'),
+	owner: el.closest('.entry')?.querySelector('.entry__issuer')?.innerText.trim(),
+	title: el.getAttribute('title'),
+})))
+const toolbarWheels = wheels.filter((w) => w.toolbar)
+check(toolbarWheels.length === 1 && toolbarWheels[0].title === 'Codes change every 30 seconds', 'one shared wheel in the toolbar for 30 seconds')
+const own = wheels.filter((w) => !w.toolbar).map((w) => `${w.owner}: ${w.title}`).sort()
+const expectedOwn = demo.entries
+	.filter((e) => ['totp', 'steam', 'motp'].includes(e.type) && (e.info.period || (e.type === 'motp' ? 10 : 30)) !== 30)
+	.map((e) => `${e.issuer}: Changes every ${e.info.period} seconds`).sort()
+check(expectedOwn.length > 0 && JSON.stringify(own) === JSON.stringify(expectedOwn), 'only entries with another period have their own wheel: ' + own.join(', '))
 await sleep(500)
 await page.mouse.move(0, 799)
 await page.screenshot({ path: join(SHOTS, 'codes.png') })

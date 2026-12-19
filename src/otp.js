@@ -114,3 +114,43 @@ export function formatCode(code, type) {
 	const half = Math.ceil(code.length / 2)
 	return code.slice(0, half) + ' ' + code.slice(half)
 }
+
+/**
+ * The rotation time most entries share (normally 30 s): one wheel for these, like in the Aegis app.
+ * Entries with another period get their own wheel. HOTP has none. On a tie the shorter period wins.
+ *
+ * @param {Array<{type: string, info?: {period?: number}}>} entries
+ * @return {number} seconds; 30 when no entry has a timer
+ */
+export function sharedPeriod(entries) {
+	const counts = new Map()
+	for (const entry of entries) {
+		const period = timerPeriod(entry)
+		if (period) counts.set(period, (counts.get(period) || 0) + 1)
+	}
+	let best = 30
+	let bestCount = 0
+	for (const [period, count] of counts) {
+		if (count > bestCount || (count === bestCount && period < best)) {
+			best = period
+			bestCount = count
+		}
+	}
+	return best
+}
+
+/** Rotation time of an entry in seconds, 0 for entries without a timer (HOTP, unsupported types). */
+export function timerPeriod(entry) {
+	const info = entry.info || {}
+	switch (entry.type) {
+		case 'totp':
+		case 'steam': return info.period || 30
+		case 'motp': return info.period || 10
+		default: return 0
+	}
+}
+
+/** Seconds until a code with this period changes. */
+export function secondsLeft(period, nowMs) {
+	return period - (nowMs / 1000) % period
+}

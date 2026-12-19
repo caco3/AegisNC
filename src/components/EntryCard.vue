@@ -26,24 +26,12 @@
 					{{ hidden ? '••• •••' : formatCode(otp.code, entry.type) }}
 				</span>
 			</span>
-			<span v-if="!otp.error && otp.period" class="entry__timer" :aria-label="t('{n} seconds left', { n: Math.ceil(otp.remaining) })">
-				<svg viewBox="0 0 36 36"
-					:width="compact ? 22 : 28"
-					:height="compact ? 22 : 28"
-					aria-hidden="true">
-					<circle cx="18"
-						cy="18"
-						r="15"
-						class="entry__timer-track" />
-					<circle cx="18"
-						cy="18"
-						r="15"
-						class="entry__timer-bar"
-						:class="{ 'entry__timer-bar--soon': expiring }"
-						:stroke-dasharray="CIRCUMFERENCE"
-						:stroke-dashoffset="CIRCUMFERENCE * (1 - otp.remaining / otp.period)" />
-				</svg>
-			</span>
+			<!-- The shared period has one wheel in the toolbar; only other periods get their own. -->
+			<CountdownWheel v-if="ownWheel"
+				:period="otp.period"
+				:remaining="otp.remaining"
+				:size="compact ? 22 : 28"
+				:title="t('Changes every {n} seconds', { n: otp.period })" />
 			<span v-else-if="entry.type === 'hotp'" class="entry__counter" :title="t('HOTP counter; the code changes when it is used in the Aegis app')">
 				#{{ entry.info.counter || 0 }}
 			</span>
@@ -54,29 +42,34 @@
 <script>
 import { mdiStar } from '@mdi/js'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import CountdownWheel from './CountdownWheel.vue'
 import { codeFor, formatCode } from '../otp.js'
 import { t } from '../util.js'
 
-const CIRCUMFERENCE = 2 * Math.PI * 15
 const COLOURS = ['#0082c9', '#c2410c', '#15803d', '#7c3aed', '#b91c1c', '#0f766e', '#a16207', '#be185d']
 
 export default {
 	name: 'EntryCard',
-	components: { NcIconSvgWrapper },
+	components: { CountdownWheel, NcIconSvgWrapper },
 	props: {
 		entry: { type: Object, required: true },
 		now: { type: Number, required: true },
 		hidden: { type: Boolean, default: false },
 		/** One line per entry: icon, code, issuer and account, timer. */
 		compact: { type: Boolean, default: false },
+		/** Rotation time (s) that the wheel in the toolbar shows: entries with it have no wheel of their own. */
+		sharedPeriod: { type: Number, default: 30 },
 	},
 	emits: ['copy'],
 	setup() {
-		return { t, formatCode, mdiStar, CIRCUMFERENCE }
+		return { t, formatCode, mdiStar }
 	},
 	computed: {
 		otp() {
 			return codeFor(this.entry, this.now)
+		},
+		ownWheel() {
+			return !this.otp.error && this.otp.period > 0 && this.otp.period !== this.sharedPeriod
 		},
 		expiring() {
 			return this.otp.period > 0 && this.otp.remaining <= 5
@@ -209,34 +202,6 @@ export default {
 	font-size: .9em;
 	color: var(--color-text-maxcontrast);
 	white-space: normal;
-}
-
-.entry__timer {
-	flex: none;
-	display: flex;
-}
-
-.entry__timer svg {
-	transform: rotate(-90deg);
-}
-
-.entry__timer-track,
-.entry__timer-bar {
-	fill: none;
-	stroke-width: 5;
-}
-
-.entry__timer-track {
-	stroke: var(--color-background-darker);
-}
-
-.entry__timer-bar {
-	stroke: var(--color-primary-element);
-	transition: stroke-dashoffset .25s linear;
-}
-
-.entry__timer-bar--soon {
-	stroke: var(--color-error);
 }
 
 .entry__counter {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { execFileSync } from 'node:child_process'
+
 import { createAppConfig } from '@nextcloud/vite-config'
+import { execFileSync } from 'node:child_process'
 
 /**
  * @nextcloud/vue shows "<app> <version>" in the settings window. @nextcloud/vite-config bakes in the
