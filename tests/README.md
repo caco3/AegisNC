@@ -3,16 +3,16 @@
 | What | Command | Covers |
 |---|---|---|
 | JavaScript | `npm test` | vault decryption (Aegis' official test vault, demo vault v3, wrong password, other master key, plain export), db v1–v3 normalisation, icon types, Aegis issue #95 password bytes, HOTP (RFC 4226), TOTP SHA1/256/512 (RFC 6238), Steam, mOTP (Aegis' vectors), clipboard clearing |
-| PHP | `vendor/bin/phpunit` | vault file names, newest-file choice, path normalisation, setting limits |
+| PHP | `vendor/bin/phpunit` | vault file names, newest-file order, chosen file with and without following newer backups, path normalisation, setting limits |
 | End to end | `tests/integration/run.sh` | everything below, in Docker (Nextcloud 35 with the packed app); also runs in GitHub CI |
-| API and security | `tests/integration/api.mjs` (started by `run.sh`) | login required, own files only, a planted unencrypted "vault" in a folder another user shares is ignored (search and chosen folder), vault bytes unchanged and not cacheable, `..` paths, setting limits and defaults, settings per user |
-| Browser | `NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs` | CSRF token required, set-up screen, "Search my files", wrong/right password, codes equal to `src/otp.js`, favourites first, unsupported types, groups, search, copy, clipboard cleared after 30 s, new backup while unlocked, A–Z sorting and compact list (remembered), lock, hidden codes, back button after leaving the page, phone layout, no browser errors |
+| API and security | `tests/integration/api.mjs` (started by `run.sh`) | login required, nothing chosen = no vault, no search endpoint, chosen file kept, newer backup followed or not, a vault in a folder another user shares can be chosen, no-vault JSON / folders / missing files / `..` paths refused without changing the choice, vault bytes unchanged and not cacheable, setting limits and defaults, settings per user |
+| Browser | `NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs` | CSRF token required, set-up screen, choosing the file in the file picker, wrong/right password, codes equal to `src/otp.js`, favourites first, unsupported types, groups, search, copy, clipboard cleared after 30 s, new backup while unlocked, A–Z sorting and compact list (remembered), lock, hidden codes, back button after leaving the page, settings dialog, phone layout, no browser errors |
 
 ## End to end
 
 `tests/integration/run.sh` packs the app, starts `nextcloud:35-apache` (SQLite) on
 http://localhost:8091 and runs `setup.sh` in it: users `alice` and `mallory`, the demo vaults in
-alice's `/Vaults/Aegis`, the planted file in mallory's `/Planted`. `api.mjs` shares `/Planted` with
+alice's `/Vaults/Aegis`, an unencrypted vault in mallory's `/Planted`. `api.mjs` shares `/Planted` with
 alice, then both test scripts run. Results, screenshots and (on failure) the logs land in
 `tests/integration/results/`.
 

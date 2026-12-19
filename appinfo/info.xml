@@ -6,7 +6,7 @@
     <summary>Show the live 2FA codes of your Aegis Authenticator vault in Nextcloud</summary>
     <description><![CDATA[AegisNC shows the one-time codes of an **Aegis Authenticator** vault that your phone backs up into your Nextcloud files.
 
-- Picks the newest `aegis-backup-*.json` / `aegis-export-*.json` in a folder you choose and follows new backups automatically
+- Choose your Aegis backup in your files, or one shared with you (e.g. a team vault); new backups next to it are picked up automatically
 - The vault is decrypted **in your browser** with your vault password: the password, the keys and the secrets never reach the server and are never stored
 - TOTP, HOTP, Steam and mOTP codes, groups, favourites, icons and search; click a code to copy it
 - Locks itself after a few idle minutes

@@ -6,26 +6,31 @@
 		@update:open="$emit('update:open', $event)">
 		<NcAppSettingsSection id="aegisnc-vault" :name="t('Vault')">
 			<p class="settings__hint">
-				{{ t('AegisNC uses the newest Aegis backup or export (aegis-backup-….json, aegis-export-….json) in this folder. Let Aegis back up automatically into a folder that syncs to Nextcloud, and new backups show up here by themselves.') }}
+				{{ t('Let Aegis back up automatically into a folder that syncs to Nextcloud, and choose one of the backups here.') }}
 			</p>
 			<p class="settings__folder">
-				<NcIconSvgWrapper :path="mdiFolderOutline" :size="20" />
-				<span>{{ status.settings.folder || t('No folder chosen') }}</span>
+				<NcIconSvgWrapper :path="mdiFileKeyOutline" :size="20" />
+				<span>{{ status.settings.folder ? chosenPath(status.settings) : t('No vault file chosen') }}</span>
 			</p>
-			<p v-if="status.file" class="settings__file">
-				{{ t('Newest file: {name} ({date})', { name: status.file.name, date: formatDateTime(status.file.mtime) }) }}
+			<p v-if="status.file && status.file.path !== chosenPath(status.settings)" class="settings__file">
+				{{ t('Newer backup in use: {name} ({date})', { name: status.file.name, date: formatDateTime(status.file.mtime) }) }}
 			</p>
-			<p v-else-if="status.settings.folder" class="settings__file settings__file--warn">
-				{{ status.folderExists ? t('There is no Aegis backup in this folder.') : t('The folder does not exist any more.') }}
+			<p v-else-if="status.settings.folder && !status.file" class="settings__file settings__file--warn">
+				{{ t('The file is not there any more.') }}
 			</p>
 			<div class="settings__buttons">
-				<NcButton @click="$emit('choose-folder')">
-					{{ t('Choose folder') }}
-				</NcButton>
-				<NcButton @click="$emit('detect')">
-					{{ t('Search my files') }}
+				<NcButton @click="$emit('choose-vault')">
+					{{ t('Choose vault file') }}
 				</NcButton>
 			</div>
+			<NcCheckboxRadioSwitch :model-value="status.settings.follow"
+				type="switch"
+				@update:model-value="$emit('save', { follow: $event })">
+				{{ t('Use newer Aegis backups in the same folder') }}
+			</NcCheckboxRadioSwitch>
+			<p class="settings__hint settings__hint--small">
+				{{ t('Aegis saves every backup under a new name. With this on, the newest backup next to the chosen file is used; with it off, always exactly the chosen file.') }}
+			</p>
 		</NcAppSettingsSection>
 		<NcAppSettingsSection id="aegisnc-security" :name="t('Security')">
 			<p class="settings__hint">
@@ -55,14 +60,14 @@
 </template>
 
 <script>
-import { mdiFolderOutline } from '@mdi/js'
+import { mdiFileKeyOutline } from '@mdi/js'
 import NcAppSettingsDialog from '@nextcloud/vue/components/NcAppSettingsDialog'
 import NcAppSettingsSection from '@nextcloud/vue/components/NcAppSettingsSection'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
-import { formatDateTime, t } from '../util.js'
+import { chosenPath, formatDateTime, t } from '../util.js'
 
 export default {
 	name: 'SettingsDialog',
@@ -71,9 +76,9 @@ export default {
 		open: { type: Boolean, default: false },
 		status: { type: Object, required: true },
 	},
-	emits: ['update:open', 'choose-folder', 'detect', 'save'],
+	emits: ['update:open', 'choose-vault', 'save'],
 	setup() {
-		return { t, formatDateTime, mdiFolderOutline }
+		return { t, formatDateTime, chosenPath, mdiFileKeyOutline }
 	},
 	data() {
 		return { autolockTimer: null }
@@ -120,5 +125,6 @@ export default {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
+	margin-bottom: 12px;
 }
 </style>

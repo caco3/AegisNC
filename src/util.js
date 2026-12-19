@@ -3,6 +3,11 @@ import { getCanonicalLocale, translate } from '@nextcloud/l10n'
 
 export const t = (text, vars) => translate('aegisnc', text, vars)
 
+/** Path of the file the user chose, as stored in the settings. */
+export function chosenPath(settings) {
+	return settings.file ? `${settings.folder.replace(/\/$/, '')}/${settings.file}` : settings.folder
+}
+
 export function formatDateTime(seconds) {
 	return seconds ? new Date(seconds * 1000).toLocaleString(getCanonicalLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : ''
 }

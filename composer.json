@@ -6,8 +6,13 @@
 	"autoload-dev": {
 		"psr-4": {
 			"OCA\\AegisNC\\": "lib/",
-			"OCA\\AegisNC\\Tests\\": "tests/"
-		}
+			"OCA\\AegisNC\\Tests\\": "tests/",
+			"OCP\\": "vendor/nextcloud/ocp/OCP/",
+			"NCU\\": "vendor/nextcloud/ocp/NCU/"
+		},
+		"files": [
+			"tests/stubs/oc_hooks_emitter.php"
+		]
 	},
 	"require-dev": {
 		"nextcloud/coding-standard": "^1.3",

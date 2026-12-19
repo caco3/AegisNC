@@ -21,6 +21,5 @@ export const api = {
 		const response = await call('get', '/api/vault', undefined, true)
 		return { vault: response.data, etag: response.headers['x-aegisnc-etag'] || '' }
 	},
-	detect: () => call('post', '/api/detect'),
 	saveSettings: (settings) => call('post', '/api/settings', settings),
 }

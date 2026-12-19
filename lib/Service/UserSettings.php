@@ -20,10 +20,12 @@ class UserSettings {
 	) {
 	}
 
-	/** @return array{folder: string, autolock: int, reveal: bool, clearClipboard: bool, sort: string, compact: bool} */
+	/** @return array{folder: string, file: string, follow: bool, autolock: int, reveal: bool, clearClipboard: bool, sort: string, compact: bool} */
 	public function get(string $userId): array {
 		return [
 			'folder' => $this->config->getValueString($userId, Application::APP_ID, 'folder', ''),
+			'file' => $this->config->getValueString($userId, Application::APP_ID, 'file', ''),
+			'follow' => $this->config->getValueBool($userId, Application::APP_ID, 'follow', true),
 			'autolock' => $this->config->getValueInt($userId, Application::APP_ID, 'autolock', self::DEFAULT_AUTOLOCK),
 			'reveal' => $this->config->getValueBool($userId, Application::APP_ID, 'reveal', false),
 			'clearClipboard' => $this->config->getValueBool($userId, Application::APP_ID, 'clear_clipboard', true),
@@ -32,8 +34,15 @@ class UserSettings {
 		];
 	}
 
-	public function setFolder(string $userId, string $folder): void {
+	/** The chosen vault file: its folder and its name. */
+	public function setVault(string $userId, string $folder, string $file): void {
 		$this->config->setValueString($userId, Application::APP_ID, 'folder', $folder);
+		$this->config->setValueString($userId, Application::APP_ID, 'file', $file);
+	}
+
+	/** Use newer Aegis backups that appear next to the chosen file. */
+	public function setFollow(string $userId, bool $follow): void {
+		$this->config->setValueBool($userId, Application::APP_ID, 'follow', $follow);
 	}
 
 	/** Minutes without activity before the vault locks again; 0 = never. */

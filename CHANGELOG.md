@@ -6,10 +6,17 @@ All notable changes to AegisNC. The format follows [Keep a Changelog](https://ke
 
 ## 0.1.4 – 2026-12-19
 
+### Changed
+- You choose the vault **file** in the file picker instead of a folder; the choice is kept. "Search my
+  files" is gone: AegisNC never picks a vault by itself. A new switch (on by default) uses newer Aegis
+  backups next to the chosen file. Existing settings keep working (newest backup in the old folder).
+- Style checks in CI: ESLint, php-cs-fixer and Psalm with Nextcloud's rules.
+
 ### Added
 - The clipboard is emptied 30 seconds after copying a code (setting, on by default). Browsers only allow
   this while the AegisNC tab is active; otherwise it happens as soon as you come back.
 - Sort A–Z (favourites stay first) and a compact one-line list; both are remembered per user.
+- Team vaults: the vault file may be in a folder someone shares with you.
 - End-to-end tests in Docker (Nextcloud 35): API and security checks plus the browser test, also in GitHub CI.
 
 ## 0.1.3 – 2026-12-19

@@ -54,31 +54,32 @@ class VaultController extends Controller {
 		];
 	}
 
-	/** Settings and the newest vault file (without its content); polled to notice new backups. */
+	private function chosenFile(string $uid): ?File {
+		$s = $this->settings->get($uid);
+		return $s['folder'] !== '' ? $this->locator->chosen($uid, $s['folder'], $s['file'], $s['follow']) : null;
+	}
+
+	/** Settings and the vault file (without its content); polled to notice new backups. */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/status')]
 	public function status(): JSONResponse {
 		$uid = $this->uid();
 		$settings = $this->settings->get($uid);
-		$folderOk = $settings['folder'] !== '' && $this->locator->folder($uid, $settings['folder']) !== null;
-		$file = $folderOk ? $this->locator->newest($uid, $settings['folder']) : null;
+		$file = $this->chosenFile($uid);
 		return self::noStore(new JSONResponse([
 			'settings' => $settings,
-			'folderExists' => $folderOk,
 			'file' => $file ? $this->describe($uid, $file) : null,
 		]));
 	}
 
 	/**
-	 * The newest vault file itself, byte for byte as stored (still encrypted). Its etag is sent in
+	 * The vault file itself, byte for byte as stored (still encrypted). Its etag is sent in
 	 * X-AegisNC-Etag so the browser knows which file it got.
 	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/vault')]
 	public function vault(): Response {
-		$uid = $this->uid();
-		$folder = $this->settings->get($uid)['folder'];
-		$file = $folder !== '' ? $this->locator->newest($uid, $folder) : null;
+		$file = $this->chosenFile($this->uid());
 		if ($file === null) {
 			return self::noStore(new JSONResponse(['error' => 'No Aegis vault file found'], Http::STATUS_NOT_FOUND));
 		}
@@ -95,34 +96,30 @@ class VaultController extends Controller {
 		return $response;
 	}
 
-	/** Looks for vault files in all of the user's files and remembers the folder of the newest. */
-	#[NoAdminRequired]
-	#[FrontpageRoute(verb: 'POST', url: '/api/detect')]
-	public function detect(): JSONResponse {
-		$uid = $this->uid();
-		$folder = $this->locator->detectFolder($uid);
-		if ($folder === null) {
-			return self::noStore(new JSONResponse(['error' => 'No Aegis backup or export found in your files'], Http::STATUS_NOT_FOUND));
-		}
-		$this->settings->setFolder($uid, $folder);
-		return $this->status();
-	}
-
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/settings')]
-	public function saveSettings(?string $folder = null, ?int $autolock = null, ?bool $reveal = null,
+	public function saveSettings(?string $vault = null, ?bool $follow = null, ?int $autolock = null, ?bool $reveal = null,
 		?bool $clearClipboard = null, ?string $sort = null, ?bool $compact = null): JSONResponse {
 		$uid = $this->uid();
-		if ($folder !== null) {
+		if ($vault === '') {
+			$this->settings->setVault($uid, '', '');
+		} elseif ($vault !== null) {
 			try {
-				$path = VaultLocator::normalisePath($folder);
+				$path = VaultLocator::normalisePath($vault);
 			} catch (\InvalidArgumentException) {
-				return new JSONResponse(['error' => 'Invalid folder'], Http::STATUS_BAD_REQUEST);
+				return new JSONResponse(['error' => 'Invalid path'], Http::STATUS_BAD_REQUEST);
 			}
-			if ($this->locator->folder($uid, $path) === null) {
-				return new JSONResponse(['error' => 'Folder not found: ' . $path], Http::STATUS_NOT_FOUND);
+			$file = $this->locator->file($uid, $path);
+			if ($file === null) {
+				return new JSONResponse(['error' => 'File not found: ' . $path], Http::STATUS_NOT_FOUND);
 			}
-			$this->settings->setFolder($uid, $path);
+			if ($file->getSize() > VaultLocator::MAX_SIZE || !VaultLocator::looksLikeVault($file->getContent())) {
+				return new JSONResponse(['error' => 'This is not an Aegis vault: ' . $file->getName()], Http::STATUS_UNPROCESSABLE_ENTITY);
+			}
+			$this->settings->setVault($uid, VaultLocator::normalisePath(dirname($path)), $file->getName());
+		}
+		if ($follow !== null) {
+			$this->settings->setFollow($uid, $follow);
 		}
 		if ($autolock !== null) {
 			$this->settings->setAutolock($uid, $autolock);

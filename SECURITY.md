@@ -4,8 +4,13 @@
 
 - The server never decrypts anything. `GET /api/vault` returns the encrypted vault file as it is
   stored in the user's files (`Cache-Control: no-store`); everything else is file names and settings.
-- Only the user's own files are used (not files in folders others share with them), and file
-  time stamps more than a day in the future are ignored, so a planted file cannot take over.
+- AegisNC never searches: it uses only the vault file the user chose in the file picker, or, with
+  "Use newer Aegis backups" on, a newer Aegis backup in the same folder. That file may be in a
+  folder someone shares with the user (a team vault). Anyone who can write to that folder can put a
+  newer backup there or change the file, so share vault folders read-only, or turn the switch off.
+  File time stamps more than a day in the future are not believed.
+- A planted vault cannot reveal anything: the password is only used in the browser, and a vault
+  that does not belong to it simply fails to open.
 - The browser derives the key with scrypt (the vault's own N, r, p, within limits that keep a planted
   file from freezing the tab), unwraps the master key with AES-256-GCM and imports it as a
   non-extractable WebCrypto key. Password byte buffers, derived key and raw master key are zeroed
@@ -15,7 +20,8 @@
   page, back-forward cache) drops the key, the entries, the decoded secrets and a typed password.
   Nothing is written to localStorage, IndexedDB or cookies; the vault password field asks browsers not to save it.
 - An unencrypted file never replaces an open encrypted vault without unlocking again.
-- Settings stored per user: folder path, idle minutes, "hide codes" switch.
+- Settings stored per user: path of the chosen vault file, "use newer backups", idle minutes,
+  "hide codes", clipboard clearing, sort order, compact list.
 
 ## What this protects against, and what not
 

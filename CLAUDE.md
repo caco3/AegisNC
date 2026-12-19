@@ -4,7 +4,7 @@ Nextcloud app (`aegisnc`, namespace `OCA\AegisNC`) that shows the codes of an Ae
 vault backup stored in the user's Nextcloud files. Licence AGPL-3.0-or-later; every file carries an SPDX header.
 
 ## Rules
-- **The server never decrypts.** PHP only finds the newest vault file (`VaultLocator`) and returns it
+- **The server never decrypts.** PHP only finds the vault file the user chose (`VaultLocator::chosen`, never a search) and returns it
   as stored. Decryption (`src/vault.js`) and codes (`src/otp.js`) run in the browser. Never send the
   password, keys or decrypted entries to the server, and never store them (no localStorage etc.).
 - Read-only: never write vault files.

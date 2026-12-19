@@ -96,8 +96,8 @@ await page.evaluate(async () => {
 	await fetch(url, { method: 'DELETE', headers: { requesttoken: token } })
 })
 
-// 1. No folder chosen: set-up screen, then "Search my files".
-await api('POST', '/api/settings', { folder: '/', autolock: 5, reveal: false, clearClipboard: true, sort: 'aegis', compact: false })
+// 1. No vault chosen: set-up screen, then the file picker.
+await api('POST', '/api/settings', { vault: '', follow: true, autolock: 5, reveal: false, clearClipboard: true, sort: 'aegis', compact: false })
 
 // 0. Changes need the CSRF token of the session.
 const csrf = await page.evaluate(async () => (await fetch(OC.generateUrl('/apps/aegisnc/api/settings'), {
@@ -106,10 +106,21 @@ const csrf = await page.evaluate(async () => (await fetch(OC.generateUrl('/apps/
 check(csrf === 412, `POST without CSRF token is refused (HTTP ${csrf})`)
 await openApp()
 await waitText('No Aegis vault found', 10_000)
-check(true, 'set-up screen without a vault in the folder')
-await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.innerText.includes('Search my files')).click())
+check(true, 'set-up screen while no vault file is chosen')
+const clickButton = (text) => page.evaluate((text) => [...document.querySelectorAll('button')].find((b) => b.innerText.includes(text) && !b.disabled).click(), text)
+/** Clicks the row of a file or folder in the file picker. */
+async function pickerRow(name) {
+	await page.waitForFunction((name) => [...document.querySelectorAll('.file-picker__files tbody tr')].some((r) => r.innerText.includes(name)), { timeout: 10_000 }, name)
+	await page.evaluate((name) => [...document.querySelectorAll('.file-picker__files tbody tr')].find((r) => r.innerText.includes(name)).querySelector('td.row-name, td').click(), name)
+	await sleep(700)
+}
+await clickButton('Choose vault file')
+await pickerRow('Vaults')
+await pickerRow('Aegis')
+await pickerRow('aegis-backup-20261218-120000')
+await clickButton('Choose aegis-backup-20261218-120000')
 await page.waitForSelector('input[type="password"]:not([disabled])', { timeout: 10_000 })
-check((await page.content()).includes('aegis-backup-20261218-120000.json'), 'search found the newest backup')
+check((await page.content()).includes('aegis-backup-20261218-120000.json'), 'vault file chosen in the file picker')
 
 // 2. Wrong password, then the right one.
 await page.type('input[type="password"]', 'wrong-password')
@@ -228,6 +239,15 @@ await page.goto(NC + '/index.php/settings/user', { waitUntil: 'domcontentloaded'
 await page.goBack({ waitUntil: 'domcontentloaded' })
 await page.waitForSelector('input[type="password"]:not([disabled])', { timeout: 30_000 })
 check((await page.$$('.entry')).length === 0, 'back button after leaving the page shows the lock screen')
+
+// 6c. Settings show the chosen file and the "follow" switch.
+await page.waitForSelector('input[type="password"]:not([disabled])', { timeout: 30_000 })
+await clickButton('Settings')
+await waitText('Use newer Aegis backups in the same folder', 10_000)
+check((await page.evaluate(() => document.body.innerText)).includes('/Vaults/Aegis/aegis-backup-20261218-120000.json'), 'settings show the chosen file')
+await sleep(500)
+await page.screenshot({ path: join(SHOTS, 'settings.png') })
+await page.keyboard.press('Escape')
 
 // 7. Phone layout.
 await page.setViewport({ width: 390, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true })

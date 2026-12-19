@@ -8,6 +8,10 @@ namespace OCA\AegisNC\Tests\Unit;
 
 use OCA\AegisNC\Service\UserSettings;
 use OCA\AegisNC\Service\VaultLocator;
+use OCP\Files\File;
+use OCP\Files\Folder;
+use OCP\Files\IRootFolder;
+use OCP\Files\NotFoundException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -92,5 +96,57 @@ class VaultLocatorTest extends TestCase {
 		$this->assertSame('name', UserSettings::normaliseSort('name'));
 		$this->assertSame('aegis', UserSettings::normaliseSort('aegis'));
 		$this->assertSame('aegis', UserSettings::normaliseSort('random'));
+	}
+
+	/** A locator whose user has the folder /Vaults with these files (name => mtime). */
+	private function locatorWith(array $files): VaultLocator {
+		$nodes = [];
+		foreach ($files as $name => $mtime) {
+			$file = $this->createMock(File::class);
+			$file->method('getName')->willReturn($name);
+			$file->method('getMTime')->willReturn($mtime);
+			$nodes[$name] = $file;
+		}
+		$folder = $this->createMock(Folder::class);
+		$folder->method('getDirectoryListing')->willReturn(array_values($nodes));
+		$folder->method('get')->willReturnCallback(static fn (string $name) => $nodes[$name] ?? throw new NotFoundException($name));
+		$userFolder = $this->createMock(Folder::class);
+		$userFolder->method('get')->willReturnCallback(static fn (string $path) => $path === '/Vaults' ? $folder : throw new NotFoundException($path));
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getUserFolder')->willReturn($userFolder);
+		return new VaultLocator($root);
+	}
+
+	private const FILES = [
+		'aegis-backup-20260101-080000.json' => 1767254400,
+		'aegis-backup-20260301-080000.json' => 1772352000,
+		'my-vault.json' => 1780000000,
+	];
+
+	public function testFollowsNewerBackupsNextToTheChosenFile(): void {
+		$file = $this->locatorWith(self::FILES)->chosen('alice', '/Vaults', 'aegis-backup-20260101-080000.json', true);
+		$this->assertSame('aegis-backup-20260301-080000.json', $file?->getName());
+	}
+
+	public function testKeepsExactlyTheChosenFileWithoutFollowing(): void {
+		$file = $this->locatorWith(self::FILES)->chosen('alice', '/Vaults', 'aegis-backup-20260101-080000.json', false);
+		$this->assertSame('aegis-backup-20260101-080000.json', $file?->getName());
+	}
+
+	public function testAFileWithAnotherNameIsNeverReplaced(): void {
+		$file = $this->locatorWith(self::FILES)->chosen('alice', '/Vaults', 'my-vault.json', true);
+		$this->assertSame('my-vault.json', $file?->getName());
+	}
+
+	public function testMissingFilesAndFolders(): void {
+		$locator = $this->locatorWith(self::FILES);
+		$this->assertNull($locator->chosen('alice', '/Vaults', 'gone.json', false));
+		$this->assertNull($locator->chosen('alice', '/Elsewhere', 'aegis-backup-20260101-080000.json', true));
+		// Chosen backup deleted by Aegis' rotation: a newer one in the folder still counts.
+		$this->assertSame('aegis-backup-20260301-080000.json', $locator->chosen('alice', '/Vaults', 'aegis-backup-20250101-080000.json', true)?->getName());
+	}
+
+	public function testSettingsOfOlderVersionsUseTheNewestInTheFolder(): void {
+		$this->assertSame('aegis-backup-20260301-080000.json', $this->locatorWith(self::FILES)->chosen('alice', '/Vaults', '', true)?->getName());
 	}
 }

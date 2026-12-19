@@ -17,9 +17,14 @@ Nextcloud, and AegisNC shows the codes of the newest backup in your browser.
 
 ## How it works
 
-- AegisNC picks the newest `aegis-backup-*.json` or `aegis-export-*.json` in a folder you choose, or finds
-  it with "Search my files". It checks for newer backups every 30 seconds and while the vault is open
-  loads them without asking for the password again.
+- You choose the vault file (`aegis-backup-*.json` or `aegis-export-*.json`) in the file picker; the
+  choice is kept. Aegis saves every backup under a new name, so AegisNC uses the newest Aegis backup
+  next to the chosen file (switch this off to stay with exactly that file). It checks for newer backups
+  every 30 seconds and while the vault is open loads them without asking for the password again.
+- **Share codes with your team:** the vault file can be in a folder someone shares with you. One phone
+  with Aegis backs up into a shared folder, and everyone with the share sees the live codes in their
+  own Nextcloud, unlocked with the vault's password. Share it read-only, and keep in mind that
+  everybody with the share and the password can use those accounts.
 - The vault is **decrypted in your browser** (scrypt + AES-256-GCM, as in Aegis). The server only hands
   over the encrypted file. The password, the keys and the secrets never leave the browser tab and
   are never stored; they are dropped when you lock, after a few idle minutes (configurable) or when you close the tab.

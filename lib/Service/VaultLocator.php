@@ -12,7 +12,7 @@ use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
 
 /**
- * Finds the newest Aegis vault file (automatic backup or manual export) in a user's folder.
+ * Finds the vault file the user chose (or a newer Aegis backup next to it).
  * The file is never decrypted here: that happens in the browser.
  */
 class VaultLocator {
@@ -89,43 +89,42 @@ class VaultLocator {
 		return $node instanceof Folder ? $node : null;
 	}
 
-	/**
-	 * Only the user's own files count: a file in a folder someone else shared (and can write to)
-	 * could otherwise be planted to replace the user's codes.
-	 */
-	public static function isOwnFile(File $file, string $userId): bool {
-		return $file->getOwner()?->getUID() === $userId;
+	/** The file at a user-relative path, or null if it is missing or not a file. */
+	public function file(string $userId, string $path): ?File {
+		try {
+			$node = $this->userFolder($userId)->get(self::normalisePath($path));
+		} catch (NotFoundException|\InvalidArgumentException) {
+			return null;
+		}
+		return $node instanceof File ? $node : null;
 	}
 
-	/** The newest of the user's own vault files directly in the folder (not in sub-folders). */
-	public function newest(string $userId, string $path): ?File {
-		$folder = $this->folder($userId, $path);
+	/**
+	 * The vault file the user chose. Aegis writes every automatic backup under a new name, so with
+	 * $follow a newer Aegis backup or export in the same folder replaces the chosen one; that only
+	 * applies to files with Aegis' names. Without $follow, or for other names, it is exactly the chosen file.
+	 * $name '' (settings of version 0.1.x, which stored only a folder) means the newest in the folder.
+	 */
+	public function chosen(string $userId, string $folderPath, string $name, bool $follow): ?File {
+		$folder = $this->folder($userId, $folderPath);
 		if ($folder === null) {
 			return null;
 		}
+		if ($name !== '' && (!$follow || !self::isVaultName($name))) {
+			try {
+				$node = $folder->get($name);
+			} catch (NotFoundException) {
+				return null;
+			}
+			return $node instanceof File ? $node : null;
+		}
 		$candidates = [];
 		foreach ($folder->getDirectoryListing() as $node) {
-			if ($node instanceof File && self::isVaultName($node->getName()) && self::isOwnFile($node, $userId)) {
+			if ($node instanceof File && self::isVaultName($node->getName())) {
 				$candidates[] = ['name' => $node->getName(), 'mtime' => $node->getMTime(), 'node' => $node];
 			}
 		}
 		return self::pickNewest($candidates);
-	}
-
-	/** Searches the user's own files for vault files and returns the folder of the newest, or null. */
-	public function detectFolder(string $userId): ?string {
-		$userFolder = $this->userFolder($userId);
-		$candidates = [];
-		foreach ($userFolder->search('aegis-') as $node) {
-			if ($node instanceof File && self::isVaultName($node->getName()) && self::isOwnFile($node, $userId)) {
-				$candidates[] = ['name' => $node->getName(), 'mtime' => $node->getMTime(), 'node' => $node];
-			}
-		}
-		$file = self::pickNewest($candidates);
-		if ($file === null) {
-			return null;
-		}
-		return self::normalisePath($userFolder->getRelativePath($file->getParent()->getPath()) ?? '/');
 	}
 
 	/** User-relative path of a node. */

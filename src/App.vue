@@ -65,7 +65,7 @@
 				<NcLoadingIcon :size="48" />
 			</div>
 
-			<!-- No folder or no vault file yet -->
+			<!-- No vault file chosen, or it is gone -->
 			<NcEmptyContent v-else-if="phase === 'setup'"
 				:name="t('No Aegis vault found')"
 				class="centre">
@@ -80,11 +80,8 @@
 						{{ error }}
 					</p>
 					<div class="setup__buttons">
-						<NcButton variant="primary" :disabled="busy" @click="detect">
-							{{ t('Search my files') }}
-						</NcButton>
-						<NcButton :disabled="busy" @click="chooseFolder">
-							{{ t('Choose folder') }}
+						<NcButton variant="primary" :disabled="busy" @click="chooseVault">
+							{{ t('Choose vault file') }}
 						</NcButton>
 					</div>
 				</template>
@@ -118,7 +115,7 @@
 				<NcButton type="submit"
 					variant="primary"
 					wide
-					:disabled="busy || (encrypted !== false && !password)">
+					:disabled="busy || !vault || (encrypted !== false && !password)">
 					<template #icon>
 						<NcLoadingIcon v-if="busy" :size="20" />
 						<NcIconSvgWrapper v-else :path="mdiLockOpenVariantOutline" />
@@ -209,8 +206,7 @@
 
 		<SettingsDialog v-model:open="settingsOpen"
 			:status="status"
-			@choose-folder="chooseFolder"
-			@detect="detect"
+			@choose-vault="chooseVault"
 			@save="saveSettings" />
 	</NcContent>
 </template>
@@ -238,7 +234,7 @@ import SettingsDialog from './components/SettingsDialog.vue'
 import { api } from './api.js'
 import { ClipboardClearer } from './clipboard.js'
 import { clearCache, codeFor } from './otp.js'
-import { copyText, formatDateTime, t } from './util.js'
+import { chosenPath, copyText, formatDateTime, t } from './util.js'
 import { isEncrypted, mayReplaceSilently, normalise, openDb, unlockMasterKey, VaultError } from './vault.js'
 
 const POLL_MS = 30_000
@@ -269,7 +265,7 @@ export default {
 	data() {
 		return {
 			phase: 'loading', // loading | setup | locked | error | unlocked
-			status: { settings: { folder: '', autolock: 5, reveal: false, clearClipboard: true, sort: 'aegis', compact: false }, folderExists: false, file: null },
+			status: { settings: { folder: '', file: '', follow: true, autolock: 5, reveal: false, clearClipboard: true, sort: 'aegis', compact: false }, file: null },
 			/** The encrypted vault file as last downloaded, and its etag. */
 			vault: null,
 			vaultEtag: '',
@@ -332,12 +328,9 @@ export default {
 		setupText() {
 			const s = this.status
 			if (!s.settings.folder) {
-				return t('Choose the folder your phone saves the Aegis backups to, or let AegisNC search your files for them.')
+				return t('Choose your Aegis vault file: a backup (aegis-backup-….json) or export that your phone saves into Nextcloud.')
 			}
-			if (!s.folderExists) {
-				return t('The folder {folder} does not exist any more.', { folder: s.settings.folder })
-			}
-			return t('There is no Aegis backup (aegis-backup-….json) or export in {folder}.', { folder: s.settings.folder })
+			return t('The vault file {path} is not there any more. Choose it again.', { path: chosenPath(s.settings) })
 		},
 	},
 	watch: {
@@ -476,7 +469,7 @@ export default {
 		},
 
 		async unlock() {
-			if (this.busy) return
+			if (this.busy || !this.vault) return
 			this.busy = true
 			this.error = ''
 			this.progress = 0
@@ -550,34 +543,18 @@ export default {
 			if (otp.code) this.copy(entry, otp.code)
 		},
 
-		async detect() {
-			this.busy = true
-			this.error = ''
-			try {
-				this.status = await api.detect()
-				showSuccess(t('Found Aegis backups in {folder}', { folder: this.status.settings.folder }))
-				this.vaultEtag = ''
-				this.lock()
-				await this.refresh(true)
-			} catch (e) {
-				this.error = e.message
-				showError(e.message)
-			} finally {
-				this.busy = false
-			}
-		},
-
-		async chooseFolder() {
+		async chooseVault() {
 			let path
 			try {
-				path = await getFilePickerBuilder(t('Folder with the Aegis backups'))
+				path = await getFilePickerBuilder(t('Your Aegis vault file'))
 					.setMultiSelect(false)
-					.allowDirectories(true)
-					.setMimeTypeFilter(['httpd/unix-directory'])
+					.allowDirectories(false)
+					.setFilter((node) => node.type === 'folder' || /\.json$/i.test(node.basename))
 					.startAt(this.status.settings.folder || '/')
 					.setButtonFactory((nodes) => [{
-						label: nodes.length ? t('Choose {name}', { name: nodes[0].displayname || nodes[0].basename }) : t('Choose this folder'),
+						label: nodes.length ? t('Choose {name}', { name: nodes[0].displayname || nodes[0].basename }) : t('Choose vault file'),
 						variant: 'primary',
+						disabled: !nodes.length,
 						callback: () => {},
 					}])
 					.build()
@@ -587,22 +564,32 @@ export default {
 			}
 			if (Array.isArray(path)) path = path[0]
 			if (!path) return
-			await this.saveSettings({ folder: path })
-			this.vaultEtag = ''
-			this.lock()
-			await this.refresh(true)
+			this.busy = true
+			try {
+				if (!(await this.saveSettings({ vault: path }))) return
+				this.vault = null
+				this.vaultEtag = ''
+				this.lock()
+				await this.refresh(true)
+			} finally {
+				this.busy = false
+			}
 		},
 
 		async saveSettings(settings) {
 			// Shown at once; the server's answer follows.
 			const local = { ...settings }
-			delete local.folder
+			delete local.vault
 			this.status = { ...this.status, settings: { ...this.status.settings, ...local } }
 			try {
 				this.status = await api.saveSettings(settings)
 			} catch (e) {
 				showError(e.message)
+				return false
 			}
+			// Following newer backups (or not) can change which file is used.
+			if ('follow' in settings) this.refresh(false)
+			return true
 		},
 	},
 }
