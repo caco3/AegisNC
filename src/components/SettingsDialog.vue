@@ -3,6 +3,7 @@
 	<NcAppSettingsDialog :open="open"
 		:name="t('AegisNC settings')"
 		show-navigation
+		no-version
 		@update:open="$emit('update:open', $event)">
 		<NcAppSettingsSection id="aegisnc-vault" :name="t('Vault')">
 			<p class="settings__hint">

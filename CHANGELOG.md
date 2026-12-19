@@ -5,6 +5,7 @@ All notable changes to AegisNC. The format follows [Keep a Changelog](https://ke
 ## [Unreleased]
 
 ### Changed
+- The settings window no longer shows Nextcloud's version note ("AegisNC 0.0.0").
 - The apps menu shows the full name AegisNC instead of "Aegis".
 - README: how to update the app (`occ upgrade`, "Update required" in the browser).
 
