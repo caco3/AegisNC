@@ -17,10 +17,31 @@
 - An unencrypted file never replaces an open encrypted vault without unlocking again.
 - Settings stored per user: folder path, idle minutes, "hide codes" switch.
 
-## Limits
+## What this protects against, and what not
 
-- Anyone who can run JavaScript in your Nextcloud session (a malicious app or admin, XSS in
-  another app) could read codes while the vault is unlocked. Lock it when you leave.
+AegisNC keeps your secrets away from the server's **storage**: the server holds and sends only the
+encrypted file, and your password, the keys and the codes never travel to it. Someone who reads the
+server's files, database, backups or logs gets nothing readable.
+
+It cannot protect you from the server's **code**. The page that decrypts your vault is a Nextcloud
+page, and all of its JavaScript is delivered by your Nextcloud server: AegisNC itself, Nextcloud core
+and the scripts of other installed apps, all running in the same page. If any of that code is
+malicious, it can read the codes on the screen or the password while you type it, and send them
+away. Code like that can come from:
+
+- whoever controls the server: its admin, the hosting provider, or an attacker who broke in;
+- a malicious or compromised Nextcloud app;
+- a cross-site scripting (XSS) bug in another app that lets someone inject a script.
+
+This is true for every encryption tool that runs in a web page (for example the web versions of
+password managers). The Aegis app on your phone does not have this weakness, because its code is not
+downloaded from a server each time.
+
+What helps: use a Nextcloud whose admin you trust (ideally yourself), keep Nextcloud and its apps
+up to date, install only apps you trust, keep the idle lock short, and lock the vault when you are done.
+
+## Other limits
+
 - With unencrypted exports the secrets are readable by anyone with access to the files.
 - Copied codes stay in the clipboard (and the clipboard history of the operating system); they expire
   after their period. Setting the idle lock to 0 turns the idle lock off.
