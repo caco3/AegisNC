@@ -68,7 +68,7 @@ npm test                     # Vitest: decryption, OTP algorithms (tests/js)
 composer install && vendor/bin/phpunit   # PHP unit tests (tests/Unit)
 npm run lint                 # ESLint with Nextcloud's rules (npm run lint:fix)
 composer cs:check && composer psalm   # PHP coding standard (composer cs:fix) and static analysis
-tools/package.sh             # release archive build/aegisnc-<version>.tar.gz
+tools/package.sh             # archive build/aegisnc-<version>.tar.gz, version from git tags (tools/version.sh)
 tools/deploy.sh <ssh-host> [nextcloud-dir] [occ-prefix]
 tests/integration/run.sh     # end to end in Docker: Nextcloud 35, API/security checks, browser test
 NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs   # browser test only, against your own test Nextcloud

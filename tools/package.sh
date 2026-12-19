@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Builds the frontend and packs the app as build/aegisnc-<version>.tar.gz (App Store layout: aegisnc/...).
+# Builds the frontend and packs the app as build/aegisnc-<build>.tar.gz (App Store layout: aegisnc/...).
+# The version comes from git (tools/version.sh) and is written into the packed appinfo/info.xml;
+# the one in the repository stays 0.0.0. Prints the path of the archive.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
-VERSION=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' appinfo/info.xml | head -1)
-[ "${SKIP_BUILD:-}" = 1 ] || npm run build --silent
+eval "$(tools/version.sh)"
+[ "${SKIP_BUILD:-}" = 1 ] || npm run build --silent >&2
 rm -rf build/aegisnc && mkdir -p build/aegisnc
 rsync -a \
 	--exclude '.git*' --exclude '.github' --exclude 'build' --exclude 'node_modules' --exclude 'vendor' --exclude 'src' \
@@ -13,5 +15,7 @@ rsync -a \
 	--exclude 'phpunit.xml' --exclude '.phpunit*' --exclude '.php-cs-fixer*' --exclude 'psalm.xml' --exclude 'eslint.config.mjs' --exclude '*.map' --exclude 'vite.config.js' --exclude 'vitest.config.js' \
 	./ build/aegisnc/
 cp README.md CHANGELOG.md SECURITY.md LICENSE build/aegisnc/
-tar -czf "build/aegisnc-$VERSION.tar.gz" -C build aegisnc
-echo "build/aegisnc-$VERSION.tar.gz"
+sed -i "s|<version>[^<]*</version>|<version>$VERSION</version>|" build/aegisnc/appinfo/info.xml
+grep -q "<version>$VERSION</version>" build/aegisnc/appinfo/info.xml || { echo "version not written to info.xml" >&2; exit 1; }
+tar -czf "build/aegisnc-$BUILD.tar.gz" -C build aegisnc
+echo "build/aegisnc-$BUILD.tar.gz"

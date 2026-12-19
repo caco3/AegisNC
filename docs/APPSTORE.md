@@ -55,12 +55,17 @@ Without these secrets the Release workflow still creates the GitHub release and 
 
 ## 4. Each release
 
-1. Set `<version>` in `appinfo/info.xml` (and `package.json`) and add a `## <version> – <date>` section to `CHANGELOG.md`.
-2. Run the tests: `npm test`, `vendor/bin/phpunit` and, against a test Nextcloud, `tests/ui/smoke.mjs` (see `tests/README.md`).
+The version is never written by hand: `tools/version.sh` takes it from the last git tag `vX.Y.Z`, and
+`tools/package.sh` writes it into the packed `appinfo/info.xml` (the repository keeps `0.0.0`). Builds between
+tags get `X.Y.Z-<commits since the tag>` in `info.xml` (Nextcloud sees them as newer than `X.Y.Z`) and the
+archive name `aegisnc-X.Y.Z+<commits>-<hash>.tar.gz`.
+
+1. Rename `## [Unreleased]` in `CHANGELOG.md` to `## <version> – <date>` (and start a new empty `[Unreleased]`).
+2. Run the tests: `npm test`, `vendor/bin/phpunit` and `tests/integration/run.sh` (see `tests/README.md`).
 3. Commit, then `git tag v<version> && git push origin v<version>`.
 
 The Release workflow (`.github/workflows/release.yml`) runs the tests, validates `info.xml`, checks that the tag
-matches the version, builds the archive, creates the GitHub release with the changelog entry, signs the archive and
+is a `vX.Y.Z` version, builds the archive, creates the GitHub release with the changelog entry, signs the archive and
 uploads it to the App Store.
 
 Manual alternative:
