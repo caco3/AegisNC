@@ -51,7 +51,12 @@
         "The newest backup is not encrypted. Unlock it again if you trust it.": "Das neueste Backup ist nicht verschlüsselt. Entsperre es erneut, wenn du ihm vertraust.",
         "Your browser decrypts only on secure pages: open Nextcloud via https://.": "Dein Browser entschlüsselt nur auf sicheren Seiten: Öffne Nextcloud über https://.",
         "Vault password": "Tresor-Passwort",
-        "Wrong password": "Falsches Passwort"
+        "Wrong password": "Falsches Passwort",
+        "Browsers allow this only while AegisNC is the active window; otherwise the clipboard is cleared when you come back.": "Browser erlauben das nur, solange AegisNC das aktive Fenster ist; sonst wird die Zwischenablage geleert, sobald du zurückkommst.",
+        "Clear the clipboard 30 seconds after copying a code": "Zwischenablage 30 Sekunden nach dem Kopieren eines Codes leeren",
+        "Compact list": "Kompakte Liste",
+        "Sorted A–Z; sort like the Aegis app": "Sortiert A–Z; wie in der Aegis-App sortieren",
+        "Sorted like the Aegis app; sort A–Z": "Sortiert wie in der Aegis-App; A–Z sortieren"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

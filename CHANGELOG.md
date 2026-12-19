@@ -4,6 +4,14 @@ All notable changes to AegisNC. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+## 0.1.4 – 2026-12-19
+
+### Added
+- The clipboard is emptied 30 seconds after copying a code (setting, on by default). Browsers only allow
+  this while the AegisNC tab is active; otherwise it happens as soon as you come back.
+- Sort A–Z (favourites stay first) and a compact one-line list; both are remembered per user.
+- End-to-end tests in Docker (Nextcloud 35): API and security checks plus the browser test, also in GitHub CI.
+
 ## 0.1.3 – 2026-12-19
 
 ### Added

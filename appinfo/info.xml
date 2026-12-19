@@ -14,7 +14,7 @@
 Read-only: add and edit entries in the Aegis app on your phone.
 
 Not affiliated with the Aegis project or Nextcloud GmbH. Developed with AI assistance.]]></description>
-    <version>0.1.3</version>
+    <version>0.1.4</version>
     <licence>AGPL-3.0-or-later</licence>
     <author homepage="https://github.com/caco3">CaCO3</author>
     <namespace>AegisNC</namespace>

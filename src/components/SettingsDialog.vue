@@ -42,6 +42,14 @@
 				@update:model-value="$emit('save', { reveal: $event })">
 				{{ t('Hide codes until they are clicked') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch :model-value="status.settings.clearClipboard"
+				type="switch"
+				@update:model-value="$emit('save', { clearClipboard: $event })">
+				{{ t('Clear the clipboard 30 seconds after copying a code') }}
+			</NcCheckboxRadioSwitch>
+			<p class="settings__hint settings__hint--small">
+				{{ t('Browsers allow this only while AegisNC is the active window; otherwise the clipboard is cleared when you come back.') }}
+			</p>
 		</NcAppSettingsSection>
 	</NcAppSettingsDialog>
 </template>
@@ -85,6 +93,11 @@ export default {
 .settings__hint {
 	color: var(--color-text-maxcontrast);
 	margin-bottom: 12px;
+}
+
+.settings__hint--small {
+	margin: 4px 0 12px;
+	font-size: .9em;
 }
 
 .settings__folder {

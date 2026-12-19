@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Nextcloud 35 in Docker with the packed app: API and security checks (tests/integration/api.mjs)
+# and the browser test (tests/ui/smoke.mjs, headless Chrome of the runner).
+name: Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: tests/integration/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-results
+          path: tests/integration/results/
+          if-no-files-found: ignore
+      - name: Summary
+        if: always()
+        run: cat tests/integration/results/results.md >> "$GITHUB_STEP_SUMMARY" || true

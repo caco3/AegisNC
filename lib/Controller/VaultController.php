@@ -110,7 +110,8 @@ class VaultController extends Controller {
 
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/api/settings')]
-	public function saveSettings(?string $folder = null, ?int $autolock = null, ?bool $reveal = null): JSONResponse {
+	public function saveSettings(?string $folder = null, ?int $autolock = null, ?bool $reveal = null,
+		?bool $clearClipboard = null, ?string $sort = null, ?bool $compact = null): JSONResponse {
 		$uid = $this->uid();
 		if ($folder !== null) {
 			try {
@@ -128,6 +129,15 @@ class VaultController extends Controller {
 		}
 		if ($reveal !== null) {
 			$this->settings->setReveal($uid, $reveal);
+		}
+		if ($clearClipboard !== null) {
+			$this->settings->setClearClipboard($uid, $clearClipboard);
+		}
+		if ($sort !== null) {
+			$this->settings->setSort($uid, $sort);
+		}
+		if ($compact !== null) {
+			$this->settings->setCompact($uid, $compact);
 		}
 		return $this->status();
 	}

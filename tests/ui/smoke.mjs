@@ -97,7 +97,13 @@ await page.evaluate(async () => {
 })
 
 // 1. No folder chosen: set-up screen, then "Search my files".
-await api('POST', '/api/settings', { folder: '/', autolock: 5, reveal: false })
+await api('POST', '/api/settings', { folder: '/', autolock: 5, reveal: false, clearClipboard: true, sort: 'aegis', compact: false })
+
+// 0. Changes need the CSRF token of the session.
+const csrf = await page.evaluate(async () => (await fetch(OC.generateUrl('/apps/aegisnc/api/settings'), {
+	method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"reveal":true}',
+})).status)
+check(csrf === 412, `POST without CSRF token is refused (HTTP ${csrf})`)
 await openApp()
 await waitText('No Aegis vault found', 10_000)
 check(true, 'set-up screen without a vault in the folder')
@@ -158,6 +164,9 @@ await page.click('.entry__button')
 await sleep(300)
 const toast = await page.evaluate(() => document.body.innerText.includes('Code for Demo Bank copied'))
 check(toast, 'click copies and confirms')
+const readClipboard = () => page.evaluate(() => navigator.clipboard.readText())
+const copied = await readClipboard()
+check(/^\d{5,}$/.test(copied.replace(/\s/g, '')), 'code is in the clipboard')
 
 // 5. A new backup is picked up while unlocked, without the password.
 const newer = JSON.parse(readFileSync(join(HERE, '../fixtures/aegis-backup-20261218-120000.json'), 'utf8'))
@@ -170,11 +179,38 @@ await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 await waitText('Updated to the backup of', 15_000)
 check((await page.$$('input[type="password"]')).length === 0, 'new backup loaded while staying unlocked')
 
+// 5b. Sort A–Z and compact list, kept after locking.
+await page.click('.codes__search input')
+await page.keyboard.down('Control')
+await page.keyboard.press('a')
+await page.keyboard.up('Control')
+await page.keyboard.press('Backspace')
+await page.click('.codes__sort')
+await page.click('.codes__compact')
+await sleep(500)
+const sorted = await page.$$eval('.entry', (els) => els.map((e) => ({ name: e.querySelector('.entry__issuer').innerText.trim(), fav: !!e.querySelector('.entry__star') })))
+const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
+const inOrder = sorted.every((e, i) => i === 0 || (sorted[i - 1].fav && !e.fav) || (sorted[i - 1].fav === e.fav && collator.compare(sorted[i - 1].name, e.name) <= 0))
+check(inOrder && sorted.some((e) => e.fav), 'A–Z sorting keeps favourites first: ' + sorted.map((e) => e.name).join(', '))
+check((await page.$$('.entry--compact')).length === sorted.length, 'compact list')
+await page.screenshot({ path: join(SHOTS, 'compact.png') })
+
+// 5c. The clipboard is emptied about 30 seconds after copying.
+await sleep(31_000)
+check((await readClipboard()) === '', 'clipboard cleared after 30 seconds')
+
 // 6. Lock, then reveal mode.
 await page.evaluate(() => [...document.querySelectorAll('.app-navigation-entry')].find((a) => a.innerText.trim() === 'Lock').querySelector('a, button').click())
 await page.waitForSelector('input[type="password"]:not([disabled])', { timeout: 5000 })
 check((await page.$$('.entry')).length === 0, 'lock removes the codes from the page')
 await api('POST', '/api/settings', { reveal: true })
+await openApp()
+await page.waitForSelector('input[type="password"]:not([disabled])')
+await page.type('input[type="password"]', VAULT_PASSWORD)
+await page.keyboard.press('Enter')
+await page.waitForSelector('.entry', { timeout: 30_000 })
+check((await page.$$('.entry--compact')).length > 0 && (await page.$eval('.codes__sort', (b) => b.getAttribute('aria-pressed'))) === 'true', 'sort and compact list are remembered')
+await api('POST', '/api/settings', { sort: 'aegis', compact: false })
 await openApp()
 await page.waitForSelector('input[type="password"]:not([disabled])')
 await page.type('input[type="password"]', VAULT_PASSWORD)

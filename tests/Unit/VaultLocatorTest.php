@@ -85,9 +85,12 @@ class VaultLocatorTest extends TestCase {
 		VaultLocator::normalisePath('/Vaults/../../etc');
 	}
 
-	public function testClampsTheAutolockTime(): void {
+	public function testValidatesTheSettings(): void {
 		$this->assertSame(0, UserSettings::clampAutolock(-5));
 		$this->assertSame(5, UserSettings::clampAutolock(5));
 		$this->assertSame(UserSettings::MAX_AUTOLOCK, UserSettings::clampAutolock(100000));
+		$this->assertSame('name', UserSettings::normaliseSort('name'));
+		$this->assertSame('aegis', UserSettings::normaliseSort('aegis'));
+		$this->assertSame('aegis', UserSettings::normaliseSort('random'));
 	}
 }

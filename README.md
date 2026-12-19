@@ -23,8 +23,10 @@ Nextcloud, and AegisNC shows the codes of the newest backup in your browser.
 - The vault is **decrypted in your browser** (scrypt + AES-256-GCM, as in Aegis). The server only hands
   over the encrypted file. The password, the keys and the secrets never leave the browser tab and
   are never stored; they are dropped when you lock, after a few idle minutes (configurable) or when you close the tab.
-- TOTP, HOTP, Steam and mOTP codes, groups, favourites, icons, notes and search. Click a card
-  (or press Enter in the search field) to copy the code. Optionally, codes stay hidden until clicked.
+- TOTP, HOTP, Steam and mOTP codes, groups, favourites, icons, notes and search; the order of the
+  Aegis app or A–Z, cards or a compact list. Click a card (or press Enter in the search field) to copy
+  the code; the clipboard is emptied again after 30 seconds (can be turned off). Optionally, codes
+  stay hidden until clicked.
 - Read-only: add and edit entries in the Aegis app. HOTP codes are shown for the counter in the
   backup; using one in Aegis advances the counter.
 
@@ -61,7 +63,8 @@ npm test                     # Vitest: decryption, OTP algorithms (tests/js)
 composer install && vendor/bin/phpunit   # PHP unit tests (tests/Unit)
 tools/package.sh             # release archive build/aegisnc-<version>.tar.gz
 tools/deploy.sh <ssh-host> [nextcloud-dir] [occ-prefix]
-NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs   # browser test, needs the demo vault
+tests/integration/run.sh     # end to end in Docker: Nextcloud 35, API/security checks, browser test
+NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs   # browser test only, against your own test Nextcloud
 ```
 
 Releases and the Nextcloud App Store: [docs/APPSTORE.md](docs/APPSTORE.md).

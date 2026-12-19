@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <template>
-	<li class="entry" :class="{ 'entry--error': !!otp.error }">
+	<li class="entry" :class="{ 'entry--error': !!otp.error, 'entry--compact': compact }">
 		<button type="button"
 			class="entry__button"
 			:title="tooltip"
@@ -24,7 +24,7 @@
 				</span>
 			</span>
 			<span v-if="!otp.error && otp.period" class="entry__timer" :aria-label="t('{n} seconds left', { n: Math.ceil(otp.remaining) })">
-				<svg viewBox="0 0 36 36" width="28" height="28" aria-hidden="true">
+				<svg viewBox="0 0 36 36" :width="compact ? 22 : 28" :height="compact ? 22 : 28" aria-hidden="true">
 					<circle cx="18" cy="18" r="15" class="entry__timer-track" />
 					<circle cx="18" cy="18" r="15"
 						class="entry__timer-bar"
@@ -56,6 +56,8 @@ export default {
 		entry: { type: Object, required: true },
 		now: { type: Number, required: true },
 		hidden: { type: Boolean, default: false },
+		/** One line per entry: icon, code, issuer and account, timer. */
+		compact: { type: Boolean, default: false },
 	},
 	emits: ['copy'],
 	setup() {
@@ -230,5 +232,41 @@ export default {
 	flex: none;
 	color: var(--color-text-maxcontrast);
 	font-size: .85em;
+}
+.entry--compact .entry__button {
+	gap: 10px;
+	padding: 4px 10px;
+}
+
+.entry--compact .entry__icon {
+	flex-basis: 28px;
+	width: 28px;
+	height: 28px;
+	font-size: 14px;
+}
+
+.entry--compact .entry__text {
+	flex-direction: row;
+	flex-wrap: nowrap;
+	align-items: baseline;
+	column-gap: 10px;
+}
+
+.entry--compact .entry__issuer,
+.entry--compact .entry__name {
+	flex: 0 1 auto;
+	min-width: 0;
+}
+
+.entry--compact .entry__code {
+	order: -1;
+	flex: 0 0 auto;
+	min-width: 7.5ch;
+	margin: 0;
+	font-size: 20px;
+}
+.entry--compact .entry__code--error {
+	order: 0;
+	font-size: .9em;
 }
 </style>

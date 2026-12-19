@@ -2,15 +2,27 @@
 
 | What | Command | Covers |
 |---|---|---|
-| JavaScript | `npm test` | vault decryption (Aegis' official test vault, demo vault v3, wrong password, other master key, plain export), db v1–v3 normalisation, icon types, Aegis issue #95 password bytes, HOTP (RFC 4226), TOTP SHA1/256/512 (RFC 6238), Steam, mOTP (Aegis' vectors) |
-| PHP | `vendor/bin/phpunit` | vault file names, newest-file choice, path normalisation, idle-time limits |
-| Browser | `NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs` | set-up screen, "Search my files", wrong/right password, codes equal to `src/otp.js`, favourites first, unsupported types, groups, search, copy, new backup while unlocked, lock, hidden codes, back button after leaving the page, phone layout, no browser errors; writes the README screenshots |
+| JavaScript | `npm test` | vault decryption (Aegis' official test vault, demo vault v3, wrong password, other master key, plain export), db v1–v3 normalisation, icon types, Aegis issue #95 password bytes, HOTP (RFC 4226), TOTP SHA1/256/512 (RFC 6238), Steam, mOTP (Aegis' vectors), clipboard clearing |
+| PHP | `vendor/bin/phpunit` | vault file names, newest-file choice, path normalisation, setting limits |
+| End to end | `tests/integration/run.sh` | everything below, in Docker (Nextcloud 35 with the packed app); also runs in GitHub CI |
+| API and security | `tests/integration/api.mjs` (started by `run.sh`) | login required, own files only, a planted unencrypted "vault" in a folder another user shares is ignored (search and chosen folder), vault bytes unchanged and not cacheable, `..` paths, setting limits and defaults, settings per user |
+| Browser | `NC_URL=… NC_USER=… NC_PASS=… node tests/ui/smoke.mjs` | CSRF token required, set-up screen, "Search my files", wrong/right password, codes equal to `src/otp.js`, favourites first, unsupported types, groups, search, copy, clipboard cleared after 30 s, new backup while unlocked, A–Z sorting and compact list (remembered), lock, hidden codes, back button after leaving the page, phone layout, no browser errors |
 
-The browser test needs a Nextcloud with the app enabled and the demo vault
+## End to end
+
+`tests/integration/run.sh` packs the app, starts `nextcloud:35-apache` (SQLite) on
+http://localhost:8091 and runs `setup.sh` in it: users `alice` and `mallory`, the demo vaults in
+alice's `/Vaults/Aegis`, the planted file in mallory's `/Planted`. `api.mjs` shares `/Planted` with
+alice, then both test scripts run. Results, screenshots and (on failure) the logs land in
+`tests/integration/results/`.
+
+- Needs Docker, Node and Chrome or Chromium (`CHROME=/path/to/chrome`, default `/usr/bin/google-chrome`).
+- `KEEP=1` leaves the container running (log in as `alice` / `Test-alice-2026`);
+  `SKIP_PACKAGE=1` reuses `build/aegisnc`; `AEGISNC_IT_PORT` changes the port.
+
+## Browser test against another Nextcloud
+
+The browser test needs the app enabled and the demo vault
 (`tests/fixtures/aegis-backup-20261218-120000.json`) somewhere in the user's files. It changes that
-user's AegisNC settings and uploads one more backup file (`aegis-backup-20261219-080000.json`) next to it.
-
-Security check by hand (not automated, needs a second user): let another user share a folder with
-an unencrypted `aegis-export-plain-99991231-235959.json` with the test user. "Search my files" and
-`GET /api/status` must keep using the test user's own backup, and choosing the shared folder must
-report that no backup is there.
+user's AegisNC settings and uploads one more backup file (`aegis-backup-20261219-080000.json`) next to
+it. Without `SHOTS` it writes the README screenshots to `docs/screenshots`.

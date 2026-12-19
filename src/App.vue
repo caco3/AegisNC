@@ -163,19 +163,40 @@
 						:show-trailing-button="search !== ''"
 						@trailing-button-click="search = ''"
 						@keydown.enter="copyFirst" />
-				</div>
+				<NcButton variant="tertiary"
+					:aria-label="sortByName ? t('Sorted A–Z; sort like the Aegis app') : t('Sorted like the Aegis app; sort A–Z')"
+					:title="sortByName ? t('Sorted A–Z; sort like the Aegis app') : t('Sorted like the Aegis app; sort A–Z')"
+					:pressed="sortByName"
+					class="codes__sort"
+					@update:pressed="saveSettings({ sort: $event ? 'name' : 'aegis' })">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiSortAlphabeticalAscending" />
+					</template>
+				</NcButton>
+				<NcButton variant="tertiary"
+					:aria-label="t('Compact list')"
+					:title="t('Compact list')"
+					:pressed="compact"
+					class="codes__compact"
+					@update:pressed="saveSettings({ compact: $event })">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiViewHeadline" />
+					</template>
+				</NcButton>
+			</div>
 				<NcNoteCard v-if="encrypted === false" type="warning">
 					{{ t('This export is not encrypted. Anyone with access to your files can read your secrets: use encrypted backups.') }}
 				</NcNoteCard>
 				<NcNoteCard v-if="notice" type="info">
 					{{ notice }}
 				</NcNoteCard>
-				<ul v-if="visibleEntries.length" class="codes__grid">
+				<ul v-if="visibleEntries.length" class="codes__grid" :class="{ 'codes__grid--compact': compact }">
 					<EntryCard v-for="entry in visibleEntries"
 						:key="entry.uuid"
 						:entry="entry"
 						:now="now"
 						:hidden="reveal && revealed !== entry.uuid"
+						:compact="compact"
 						@copy="copy" />
 				</ul>
 				<NcEmptyContent v-else :name="search ? t('No matches') : t('No entries')">
@@ -195,7 +216,7 @@
 </template>
 
 <script>
-import { mdiAlertCircleOutline, mdiCogOutline, mdiFolderOutline, mdiLockOpenVariantOutline, mdiLockOutline, mdiMagnify, mdiShieldKeyOutline, mdiStarOutline } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiCogOutline, mdiFolderOutline, mdiLockOpenVariantOutline, mdiLockOutline, mdiMagnify, mdiShieldKeyOutline, mdiSortAlphabeticalAscending, mdiStarOutline, mdiViewHeadline } from '@mdi/js'
 import { getFilePickerBuilder, showError, showSuccess } from '@nextcloud/dialogs'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcAppNavigation from '@nextcloud/vue/components/NcAppNavigation'
@@ -213,6 +234,7 @@ import NcProgressBar from '@nextcloud/vue/components/NcProgressBar'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { markRaw } from 'vue'
 import { api } from './api.js'
+import { ClipboardClearer } from './clipboard.js'
 import EntryCard from './components/EntryCard.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
 import { clearCache, codeFor } from './otp.js'
@@ -220,6 +242,7 @@ import { copyText, formatDateTime, t } from './util.js'
 import { isEncrypted, mayReplaceSilently, normalise, openDb, unlockMasterKey, VaultError } from './vault.js'
 
 const POLL_MS = 30_000
+const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
 const REVEAL_MS = 20_000
 
 /** Time stamp Aegis put into the file name (phone time), else the file's modification time. */
@@ -240,13 +263,13 @@ export default {
 		return {
 			t, formatDateTime,
 			mdiAlertCircleOutline, mdiCogOutline, mdiFolderOutline, mdiLockOpenVariantOutline, mdiLockOutline,
-			mdiMagnify, mdiShieldKeyOutline, mdiStarOutline,
+			mdiMagnify, mdiShieldKeyOutline, mdiSortAlphabeticalAscending, mdiStarOutline, mdiViewHeadline,
 		}
 	},
 	data() {
 		return {
 			phase: 'loading', // loading | setup | locked | error | unlocked
-			status: { settings: { folder: '', autolock: 5, reveal: false }, folderExists: false, file: null },
+			status: { settings: { folder: '', autolock: 5, reveal: false, clearClipboard: true, sort: 'aegis', compact: false }, folderExists: false, file: null },
 			/** The encrypted vault file as last downloaded, and its etag. */
 			vault: null,
 			vaultEtag: '',
@@ -279,6 +302,12 @@ export default {
 		reveal() {
 			return !!this.status.settings.reveal
 		},
+		sortByName() {
+			return this.status.settings.sort === 'name'
+		},
+		compact() {
+			return !!this.status.settings.compact
+		},
 		backupTime() {
 			return backupSeconds(this.status.file)
 		},
@@ -296,7 +325,9 @@ export default {
 				.filter((e) => this.filter === 'all'
 					|| (this.filter === 'favourites' ? e.favorite : e.groups.includes(this.filter)))
 				.filter((e) => !q || `${e.issuer} ${e.name} ${e.note}`.toLowerCase().includes(q))
-				.sort((a, b) => (b.favorite - a.favorite) || (a.order - b.order))
+				.sort((a, b) => (b.favorite - a.favorite)
+					|| (this.sortByName && (collator.compare(a.issuer || a.name, b.issuer || b.name) || collator.compare(a.name, b.name)))
+					|| (a.order - b.order))
 		},
 		setupText() {
 			const s = this.status
@@ -310,19 +341,30 @@ export default {
 		},
 	},
 	watch: {
+		'status.settings.clearClipboard'(on) {
+			if (!on) this.clipboard.cancel()
+		},
 		phase(phase) {
 			if (phase === 'locked') this.$nextTick(() => this.$refs.password?.focus?.())
 			if (phase === 'unlocked') this.$nextTick(() => this.$refs.search?.focus?.())
 		},
 	},
+	created() {
+		this.clipboard = new ClipboardClearer()
+	},
 	mounted() {
 		this.refresh(true)
 		this.tickTimer = setInterval(this.tick, 250)
 		this.pollTimer = setInterval(() => this.refresh(false), POLL_MS)
-		this.onActivity = () => { this.lastActivity = Date.now() }
-		for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) {
+		this.onActivity = (event) => {
+			this.lastActivity = Date.now()
+			if (event.type !== 'pointermove' && event.type !== 'wheel') this.clipboard.tryClear()
+		}
+		for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'focus']) {
 			window.addEventListener(ev, this.onActivity, { passive: true })
 		}
+		this.onCopyEvent = () => this.clipboard.onCopyEvent()
+		document.addEventListener('copy', this.onCopyEvent)
 		this.onVisible = () => {
 			if (document.visibilityState === 'visible') {
 				this.tick()
@@ -344,9 +386,11 @@ export default {
 	beforeUnmount() {
 		clearInterval(this.tickTimer)
 		clearInterval(this.pollTimer)
-		for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) {
+		for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'focus']) {
 			window.removeEventListener(ev, this.onActivity)
 		}
+		document.removeEventListener('copy', this.onCopyEvent)
+		this.clipboard.cancel()
 		document.removeEventListener('visibilitychange', this.onVisible)
 		window.removeEventListener('pagehide', this.onPageHide)
 		window.removeEventListener('pageshow', this.onPageShow)
@@ -488,6 +532,7 @@ export default {
 			}
 			try {
 				await copyText(code)
+				if (this.status.settings.clearClipboard) this.clipboard.schedule()
 				showSuccess(t('Code for {name} copied', { name: entry.issuer || entry.name }), { timeout: 2000 })
 			} catch {
 				showError(t('Could not copy the code'))
@@ -545,6 +590,10 @@ export default {
 		},
 
 		async saveSettings(settings) {
+			// Shown at once; the server's answer follows.
+			const local = { ...settings }
+			delete local.folder
+			this.status = { ...this.status, settings: { ...this.status.settings, ...local } }
 			try {
 				this.status = await api.saveSettings(settings)
 			} catch (e) {
@@ -628,6 +677,11 @@ export default {
 
 .codes__search {
 	flex: 1;
+}
+
+.codes__grid.codes__grid--compact {
+	grid-template-columns: minmax(0, 720px);
+	gap: 4px;
 }
 
 .codes__grid {
