@@ -71,6 +71,10 @@ version in `appinfo/info.xml` differs from the installed one. If the browser upg
 (message "Please use the command line updater"), `occ upgrade` is the only way. If it stays in maintenance mode afterwards:
 `php occ maintenance:mode --off`.
 
+## Todo
+
+- [ ] Release on the Nextcloud App Store (certificate request, then the manual "App Store" workflow: [docs/APPSTORE.md](docs/APPSTORE.md)); then link it from [Install](#install) and the top of this README
+
 ## Development
 
 This app is developed with AI assistance (Claude), reviewed and tested by the author.
