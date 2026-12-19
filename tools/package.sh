@@ -18,5 +18,6 @@ rsync -a \
 cp README.md CHANGELOG.md SECURITY.md LICENSE build/aegisnc/
 sed -i "s|<version>[^<]*</version>|<version>$VERSION</version>|" build/aegisnc/appinfo/info.xml
 grep -q "<version>$VERSION</version>" build/aegisnc/appinfo/info.xml || { echo "version not written to info.xml" >&2; exit 1; }
+rm -f build/aegisnc-*.tar.gz
 tar -czf "build/aegisnc-$NAME.tar.gz" -C build aegisnc
 echo "build/aegisnc-$NAME.tar.gz"
