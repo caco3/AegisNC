@@ -51,6 +51,28 @@ class VaultLocatorTest extends TestCase {
 		$this->assertNull(VaultLocator::pickNewest([]));
 	}
 
+	public function testIgnoresTimeStampsInTheFuture(): void {
+		$now = 1_797_638_400; // 2026-12-19
+		$picked = VaultLocator::pickNewest([
+			['name' => 'aegis-backup-99991231-235959.json', 'mtime' => $now - 7200, 'node' => 'planted'],
+			['name' => 'aegis-backup-20261218-120000.json', 'mtime' => $now - 3600, 'node' => 'real'],
+		], $now);
+		$this->assertSame('real', $picked);
+		// A modification time far in the future does not win either.
+		$this->assertSame('real', VaultLocator::pickNewest([
+			['name' => 'aegis-backup-x.json', 'mtime' => $now + 999_999_999, 'node' => 'planted'],
+			['name' => 'aegis-backup-20261218-120000.json', 'mtime' => $now, 'node' => 'real'],
+		], $now));
+	}
+
+	public function testRecognisesVaultContent(): void {
+		$this->assertTrue(VaultLocator::looksLikeVault('{"version":1,"header":{},"db":"abc"}'));
+		$this->assertTrue(VaultLocator::looksLikeVault('{"version":1,"header":{"slots":null,"params":null},"db":{"entries":[]}}'));
+		$this->assertFalse(VaultLocator::looksLikeVault('[1,2]'));
+		$this->assertFalse(VaultLocator::looksLikeVault('{"db":"x"}'));
+		$this->assertFalse(VaultLocator::looksLikeVault('not json'));
+	}
+
 	public function testNormalisesPaths(): void {
 		$this->assertSame('/', VaultLocator::normalisePath(''));
 		$this->assertSame('/', VaultLocator::normalisePath('/'));

@@ -82,7 +82,8 @@ export default {
 		},
 		tooltip() {
 			const parts = [this.hidden ? t('Click to show and copy the code') : t('Click to copy the code')]
-			if (this.entry.note) parts.push(this.entry.note)
+			// Notes may hold recovery codes: not shown while codes are hidden.
+			if (this.entry.note && !this.hidden) parts.push(this.entry.note)
 			return parts.join('\n\n')
 		},
 	},

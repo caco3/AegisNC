@@ -26,19 +26,25 @@ class VaultLocator {
 	) {
 	}
 
+	/** A JSON object with "version" and "db": checked without keeping a decoded copy around. */
+	public static function looksLikeVault(string $content): bool {
+		$data = json_decode($content, false, 64);
+		return $data instanceof \stdClass && isset($data->version, $data->db);
+	}
+
 	public static function isVaultName(string $name): bool {
 		return preg_match(self::NAME_PATTERN, $name) === 1;
 	}
 
 	/**
 	 * Sort key of a vault file: the time stamp Aegis wrote into the name (the phone's clock,
-	 * kept when files are copied around), else the modification time.
+	 * kept when files are copied around), else the modification time. Times more than a day in
+	 * the future are not believed (they sort as oldest), so such a file cannot stay "newest" for ever.
 	 */
-	public static function sortKey(string $name, int $mtime): string {
-		if (preg_match(self::STAMP_PATTERN, $name, $m) === 1) {
-			return $m[1] . $m[2];
-		}
-		return gmdate('YmdHis', $mtime);
+	public static function sortKey(string $name, int $mtime, ?int $now = null): string {
+		$limit = gmdate('YmdHis', ($now ?? time()) + 86400);
+		$key = preg_match(self::STAMP_PATTERN, $name, $m) === 1 ? $m[1] . $m[2] : gmdate('YmdHis', $mtime);
+		return $key <= $limit ? $key : '00000000000000';
 	}
 
 	/**
@@ -46,13 +52,13 @@ class VaultLocator {
 	 * @param list<array{name: string, mtime: int, node: T}> $candidates
 	 * @return T|null the node of the newest candidate
 	 */
-	public static function pickNewest(array $candidates): mixed {
+	public static function pickNewest(array $candidates, ?int $now = null): mixed {
 		$best = null;
 		foreach ($candidates as $c) {
 			if (!self::isVaultName($c['name'])) {
 				continue;
 			}
-			$key = [self::sortKey($c['name'], $c['mtime']), $c['mtime'], $c['name']];
+			$key = [self::sortKey($c['name'], $c['mtime'], $now), min($c['mtime'], ($now ?? time()) + 86400), $c['name']];
 			if ($best === null || $key > $best[0]) {
 				$best = [$key, $c['node']];
 			}
@@ -83,7 +89,15 @@ class VaultLocator {
 		return $node instanceof Folder ? $node : null;
 	}
 
-	/** The newest vault file directly in the folder (not in sub-folders). */
+	/**
+	 * Only the user's own files count: a file in a folder someone else shared (and can write to)
+	 * could otherwise be planted to replace the user's codes.
+	 */
+	public static function isOwnFile(File $file, string $userId): bool {
+		return $file->getOwner()?->getUID() === $userId;
+	}
+
+	/** The newest of the user's own vault files directly in the folder (not in sub-folders). */
 	public function newest(string $userId, string $path): ?File {
 		$folder = $this->folder($userId, $path);
 		if ($folder === null) {
@@ -91,19 +105,19 @@ class VaultLocator {
 		}
 		$candidates = [];
 		foreach ($folder->getDirectoryListing() as $node) {
-			if ($node instanceof File) {
+			if ($node instanceof File && self::isVaultName($node->getName()) && self::isOwnFile($node, $userId)) {
 				$candidates[] = ['name' => $node->getName(), 'mtime' => $node->getMTime(), 'node' => $node];
 			}
 		}
 		return self::pickNewest($candidates);
 	}
 
-	/** Searches all of the user's files for vault files and returns the folder of the newest, or null. */
+	/** Searches the user's own files for vault files and returns the folder of the newest, or null. */
 	public function detectFolder(string $userId): ?string {
 		$userFolder = $this->userFolder($userId);
 		$candidates = [];
 		foreach ($userFolder->search('aegis-') as $node) {
-			if ($node instanceof File) {
+			if ($node instanceof File && self::isVaultName($node->getName()) && self::isOwnFile($node, $userId)) {
 				$candidates[] = ['name' => $node->getName(), 'mtime' => $node->getMTime(), 'node' => $node];
 			}
 		}

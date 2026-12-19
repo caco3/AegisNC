@@ -7,7 +7,7 @@ import { scryptAsync } from '@noble/hashes/scrypt.js'
 export const SLOT_PASSWORD = 1
 
 export class VaultError extends Error {
-	/** @param {'format'|'noPasswordSlot'|'wrongPassword'|'masterKey'|'version'} code */
+	/** @param {'format'|'noPasswordSlot'|'wrongPassword'|'masterKey'|'version'|'insecure'} code */
 	constructor(code, message) {
 		super(message || code)
 		this.code = code
@@ -64,7 +64,27 @@ export function oldPasswordBytes(password) {
 	return out
 }
 
+/**
+ * Limits for the scrypt parameters taken from the file: a planted vault must not be able to
+ * freeze the tab or exhaust memory. Aegis uses N = 2^15, r = 8, p = 1 (32 MiB).
+ */
+export const SCRYPT_LIMITS = { maxN: 2 ** 20, maxR: 16, maxP: 4, maxMem: 2 ** 28, maxSlots: 4 }
+
+export function checkSlot(slot) {
+	const { n, r, p } = slot
+	const ok = Number.isInteger(n) && n >= 2 && (n & (n - 1)) === 0 && n <= SCRYPT_LIMITS.maxN
+		&& Number.isInteger(r) && r >= 1 && r <= SCRYPT_LIMITS.maxR
+		&& Number.isInteger(p) && p >= 1 && p <= SCRYPT_LIMITS.maxP
+		&& 128 * n * r <= SCRYPT_LIMITS.maxMem
+	if (!ok) {
+		throw new VaultError('format', `Unsupported key derivation parameters (N=${n}, r=${r}, p=${p})`)
+	}
+}
+
 async function aesGcmDecrypt(key, nonce, ciphertext, tag) {
+	if (nonce.length !== 12 || tag.length !== 16) {
+		throw new VaultError('format', 'Invalid nonce or tag length')
+	}
 	const cryptoKey = key instanceof CryptoKey ? key : await crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['decrypt'])
 	return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce, tagLength: 128 }, cryptoKey, concat(ciphertext, tag)))
 }
@@ -77,28 +97,40 @@ async function aesGcmDecrypt(key, nonce, ciphertext, tag) {
  */
 export async function unlockMasterKey(vault, password, onProgress) {
 	checkVault(vault)
+	if (!globalThis.crypto?.subtle) {
+		throw new VaultError('insecure', 'The browser allows decryption only on https:// pages')
+	}
 	const slots = (vault.header?.slots || []).filter((s) => s && s.type === SLOT_PASSWORD)
 	if (!slots.length) {
 		throw new VaultError('noPasswordSlot', 'The vault has no password slot')
 	}
+	if (slots.length > SCRYPT_LIMITS.maxSlots) {
+		throw new VaultError('format', 'Too many password slots')
+	}
+	slots.forEach(checkSlot)
 	for (const slot of slots) {
 		const candidates = [utf8.encode(password)]
 		if (slot.repaired === false) candidates.push(oldPasswordBytes(password))
-		for (const passwordBytes of candidates) {
-			const derived = await scryptAsync(passwordBytes, hexToBytes(slot.salt), {
-				N: slot.n, r: slot.r, p: slot.p, dkLen: 32, maxmem: 2 ** 30, onProgress,
-			})
-			let raw
-			try {
-				raw = await aesGcmDecrypt(derived, hexToBytes(slot.key_params.nonce), hexToBytes(slot.key), hexToBytes(slot.key_params.tag))
-			} catch {
-				continue
-			} finally {
-				derived.fill(0)
+		try {
+			for (const passwordBytes of candidates) {
+				const derived = await scryptAsync(passwordBytes, hexToBytes(slot.salt), {
+					N: slot.n, r: slot.r, p: slot.p, dkLen: 32, maxmem: SCRYPT_LIMITS.maxMem + 2 ** 20, onProgress,
+				})
+				let raw
+				try {
+					raw = await aesGcmDecrypt(derived, hexToBytes(slot.key_params.nonce), hexToBytes(slot.key), hexToBytes(slot.key_params.tag))
+				} catch (e) {
+					if (e instanceof VaultError) throw e
+					continue
+				} finally {
+					derived.fill(0)
+				}
+				const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+				raw.fill(0)
+				return key
 			}
-			const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
-			raw.fill(0)
-			return key
+		} finally {
+			for (const bytes of candidates) bytes.fill(0)
 		}
 	}
 	throw new VaultError('wrongPassword', 'Wrong password')
@@ -114,11 +146,19 @@ export async function openDb(vault, masterKey) {
 	let plain
 	try {
 		plain = await aesGcmDecrypt(masterKey, hexToBytes(params.nonce), base64ToBytes(vault.db), hexToBytes(params.tag))
-	} catch {
+	} catch (e) {
+		if (e instanceof VaultError) throw e
 		throw new VaultError('masterKey', 'The vault was encrypted with another key')
 	}
 	return JSON.parse(new TextDecoder().decode(plain))
 }
+
+/**
+ * Whether a newly arrived vault may replace the open one without asking for the password:
+ * only an encrypted vault (opened with the key in memory). An unencrypted file arriving while an
+ * encrypted vault is open is a downgrade and could be planted.
+ */
+export const mayReplaceSilently = (openVault, newVault) => !isEncrypted(openVault) || isEncrypted(newVault)
 
 function iconUrl(entry) {
 	if (!entry.icon || typeof entry.icon !== 'string') return null

@@ -31,7 +31,8 @@ export function base32Decode(input) {
 
 /** RFC 4226 dynamic truncation: a 31-bit integer. */
 export function hotpValue(secret, algo, counter) {
-	const hash = HASHES[String(algo || 'SHA1').toUpperCase()] || sha1
+	const name = String(algo || 'SHA1').toUpperCase()
+	const hash = Object.hasOwn(HASHES, name) ? HASHES[name] : sha1
 	const msg = new Uint8Array(8)
 	new DataView(msg.buffer).setBigUint64(0, BigInt(counter))
 	const mac = hmac(hash, secret, msg)

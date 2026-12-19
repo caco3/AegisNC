@@ -13,7 +13,9 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\AppFramework\Http\Response;
 use OCP\Files\File;
 use OCP\IRequest;
 use OCP\IUserSession;
@@ -67,10 +69,13 @@ class VaultController extends Controller {
 		]));
 	}
 
-	/** The newest vault file itself, still encrypted. */
+	/**
+	 * The newest vault file itself, byte for byte as stored (still encrypted). Its etag is sent in
+	 * X-AegisNC-Etag so the browser knows which file it got.
+	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'GET', url: '/api/vault')]
-	public function vault(): JSONResponse {
+	public function vault(): Response {
 		$uid = $this->uid();
 		$folder = $this->settings->get($uid)['folder'];
 		$file = $folder !== '' ? $this->locator->newest($uid, $folder) : null;
@@ -80,11 +85,14 @@ class VaultController extends Controller {
 		if ($file->getSize() > VaultLocator::MAX_SIZE) {
 			return self::noStore(new JSONResponse(['error' => 'The vault file is too large'], Http::STATUS_REQUEST_ENTITY_TOO_LARGE));
 		}
-		$vault = json_decode($file->getContent(), true);
-		if (!is_array($vault) || !isset($vault['db'])) {
+		$content = $file->getContent();
+		if (!VaultLocator::looksLikeVault($content)) {
 			return self::noStore(new JSONResponse(['error' => 'The file is not an Aegis vault: ' . $file->getName()], Http::STATUS_UNPROCESSABLE_ENTITY));
 		}
-		return self::noStore(new JSONResponse(['file' => $this->describe($uid, $file), 'vault' => $vault]));
+		$response = new DataDisplayResponse($content, Http::STATUS_OK, ['Content-Type' => 'application/json; charset=utf-8']);
+		$response->addHeader('Cache-Control', 'no-store');
+		$response->addHeader('X-AegisNC-Etag', $file->getEtag());
+		return $response;
 	}
 
 	/** Looks for vault files in all of the user's files and remembers the folder of the newest. */

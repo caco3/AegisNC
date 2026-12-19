@@ -40,6 +40,8 @@ Nextcloud 33–35. Download `aegisnc-<version>.tar.gz` from the releases, unpack
 
 ## Development
 
+This app is developed with AI assistance (Claude), reviewed and tested by the author.
+
 ```sh
 npm ci && npm run build      # frontend -> js/
 npm test                     # Vitest: decryption, OTP algorithms (tests/js)

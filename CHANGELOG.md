@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.1.2
+
+- English users whose browser prefers German no longer get the German texts (Nextcloud fell back to the
+  browser language because the app had no British English file).
+
+## 0.1.1
+
+Security hardening after an audit:
+
+- Only the user's own files count as vaults: files in folders shared by others are ignored, so a
+  planted backup cannot replace your codes. Time stamps far in the future are not believed.
+- Planted files with expensive key-derivation parameters are rejected instead of freezing the tab
+  (N ≤ 2^20, r ≤ 16, p ≤ 4, ≤ 256 MiB, ≤ 4 password slots); nonce and tag lengths are checked.
+- An unencrypted backup never replaces an open encrypted vault without unlocking again.
+- Leaving the page locks the vault (also against the back button / back-forward cache).
+- Locking also clears a typed password; a typed but unused password is cleared after the idle time.
+- Decryptions that finish after a lock are discarded.
+- The password manager is no longer invited to store the vault password.
+- Notes are not shown in the tooltip while codes are hidden.
+- The vault file is passed to the browser byte for byte; clear message on non-https pages.
+
 ## 0.1.0
 
 - First version: shows the codes of the newest Aegis backup or export in a chosen folder (or found by

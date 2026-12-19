@@ -49,6 +49,8 @@ OC.L10N.register(
     "Unlock your Aegis vault": "Aegis-Tresor entsperren",
     "Updated to the backup of {date}.": "Auf das Backup vom {date} aktualisiert.",
     "Vault": "Tresor",
+    "The newest backup is not encrypted. Unlock it again if you trust it.": "Das neueste Backup ist nicht verschlüsselt. Entsperren Sie es erneut, wenn Sie ihm vertrauen.",
+    "Your browser decrypts only on secure pages: open Nextcloud via https://.": "Ihr Browser entschlüsselt nur auf sicheren Seiten: Öffnen Sie Nextcloud über https://.",
     "Vault password": "Tresor-Passwort",
     "Wrong password": "Falsches Passwort"
 },

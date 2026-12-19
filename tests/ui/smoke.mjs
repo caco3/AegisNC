@@ -43,14 +43,23 @@ page.on('console', (m) => {
 
 // Log in with basic auth once: Nextcloud then keeps a normal session cookie. Later requests go
 // without the header, so CSRF tokens stay tied to that one session.
-for (let attempt = 1; ; attempt++) {
-	await page.setExtraHTTPHeaders({ Authorization: 'Basic ' + Buffer.from(`${USER}:${PASS}`).toString('base64') })
-	await page.goto(NC + '/index.php/apps/aegisnc/', { waitUntil: 'networkidle2' })
-	await page.setExtraHTTPHeaders({})
-	if (await page.$('#aegisnc-app')) break
-	if (attempt === 3) throw new Error('login failed')
-	await sleep(2000)
+/**
+ * Opens (or reloads) the app. Logs in with basic auth when Nextcloud shows its login page: the
+ * test VM's login form cannot be driven headless. The header is removed again afterwards, so the
+ * app's own requests use the session cookie and its CSRF token.
+ */
+async function openApp() {
+	for (let attempt = 1; ; attempt++) {
+		await page.goto(NC + '/index.php/apps/aegisnc/', { waitUntil: 'networkidle2' })
+		if (await page.$('#aegisnc-app')) return
+		if (attempt === 4) throw new Error('login failed')
+		await page.setExtraHTTPHeaders({ Authorization: 'Basic ' + Buffer.from(`${USER}:${PASS}`).toString('base64') })
+		await page.goto(NC + '/index.php/apps/aegisnc/', { waitUntil: 'networkidle2' })
+		await page.setExtraHTTPHeaders({})
+		await sleep(1000)
+	}
 }
+await openApp()
 
 /** Waits for a text on the page; on timeout saves failure.png and prints the page text. */
 async function waitText(text, timeout = 30_000) {
@@ -80,10 +89,16 @@ const api = (method, path, body) => page.evaluate(async (method, path, body) => 
 	}
 }, method, path, body)
 
+// Remove the newer backup a previous run uploaded (step 5).
+await page.evaluate(async () => {
+	const url = OC.linkToRemote('dav') + '/files/' + OC.getCurrentUser().uid + '/Vaults/Aegis/aegis-backup-20261219-080000.json'
+	const { token } = await (await fetch(OC.generateUrl('/csrftoken'))).json()
+	await fetch(url, { method: 'DELETE', headers: { requesttoken: token } })
+})
+
 // 1. No folder chosen: set-up screen, then "Search my files".
-await page.goto(NC + '/index.php/apps/aegisnc/', { waitUntil: 'networkidle2' })
 await api('POST', '/api/settings', { folder: '/', autolock: 5, reveal: false })
-await page.reload({ waitUntil: 'networkidle2' })
+await openApp()
 await waitText('No Aegis vault found', 10_000)
 check(true, 'set-up screen without a vault in the folder')
 await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.innerText.includes('Search my files')).click())
@@ -160,7 +175,7 @@ await page.evaluate(() => [...document.querySelectorAll('.app-navigation-entry')
 await page.waitForSelector('input[type="password"]:not([disabled])', { timeout: 5000 })
 check((await page.$$('.entry')).length === 0, 'lock removes the codes from the page')
 await api('POST', '/api/settings', { reveal: true })
-await page.reload({ waitUntil: 'networkidle2' })
+await openApp()
 await page.waitForSelector('input[type="password"]:not([disabled])')
 await page.type('input[type="password"]', VAULT_PASSWORD)
 await page.keyboard.press('Enter')
@@ -172,9 +187,15 @@ await sleep(300)
 check(!(await page.$eval('.entry__code', (e) => e.innerText)).includes('•'), 'click reveals one code')
 await api('POST', '/api/settings', { reveal: false })
 
+// 6b. Leaving the page and coming back (back button) shows the lock screen, not the codes.
+await page.goto(NC + '/index.php/settings/user', { waitUntil: 'domcontentloaded' })
+await page.goBack({ waitUntil: 'domcontentloaded' })
+await page.waitForSelector('input[type="password"]:not([disabled])', { timeout: 30_000 })
+check((await page.$$('.entry')).length === 0, 'back button after leaving the page shows the lock screen')
+
 // 7. Phone layout.
 await page.setViewport({ width: 390, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
-await page.reload({ waitUntil: 'networkidle2' })
+await openApp()
 await page.waitForSelector('input[type="password"]:not([disabled])')
 await page.type('input[type="password"]', VAULT_PASSWORD)
 await page.keyboard.press('Enter')

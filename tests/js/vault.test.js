@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { codeFor } from '../../src/otp.js'
-import { normalise, oldPasswordBytes, openDb, unlockMasterKey, VaultError } from '../../src/vault.js'
+import { checkSlot, mayReplaceSilently, normalise, oldPasswordBytes, openDb, unlockMasterKey, VaultError } from '../../src/vault.js'
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../fixtures')
 const load = (name) => JSON.parse(readFileSync(join(FIXTURES, name), 'utf8'))
@@ -74,5 +74,47 @@ describe('oldPasswordBytes (Aegis issue #95)', () => {
 		expect(Array.from(oldPasswordBytes('abcdefghij'))).toEqual([...'abcdefghij'].map((c) => c.charCodeAt(0)).concat([0]))
 		expect(oldPasswordBytes('abc').length).toBe(3)
 		expect(oldPasswordBytes('äöü').length).toBe(7)
+	})
+})
+
+describe('hardening against planted vault files', () => {
+	const base = () => load('aegis_encrypted.json')
+
+	it('accepts the parameters Aegis uses', () => {
+		expect(() => checkSlot({ n: 2 ** 15, r: 8, p: 1 })).not.toThrow()
+	})
+	it.each([
+		[{ n: 2 ** 21, r: 1, p: 1 }],
+		[{ n: 2 ** 20, r: 8, p: 1 }],
+		[{ n: 2 ** 15, r: 8, p: 1000 }],
+		[{ n: 30000, r: 8, p: 1 }],
+		[{ n: '32768', r: 8, p: 1 }],
+	])('rejects expensive or invalid scrypt parameters %o before deriving', async (params) => {
+		expect(() => checkSlot(params)).toThrow(VaultError)
+		const vault = base()
+		Object.assign(vault.header.slots[0], params)
+		const started = Date.now()
+		await expect(unlockMasterKey(vault, 'test')).rejects.toMatchObject({ code: 'format' })
+		expect(Date.now() - started).toBeLessThan(1000)
+	})
+	it('rejects too many password slots', async () => {
+		const vault = base()
+		vault.header.slots = Array(5).fill(vault.header.slots[0])
+		await expect(unlockMasterKey(vault, 'test')).rejects.toMatchObject({ code: 'format' })
+	})
+	it('rejects short tags instead of treating them as a wrong password', async () => {
+		const vault = base()
+		vault.header.slots[0].key_params.tag = vault.header.slots[0].key_params.tag.slice(0, 8)
+		await expect(unlockMasterKey(vault, 'test')).rejects.toMatchObject({ code: 'format' })
+	}, SLOW)
+	it('never replaces an open encrypted vault with an unencrypted one silently', () => {
+		const encrypted = base()
+		const plain = load('aegis_plain.json')
+		expect(mayReplaceSilently(encrypted, encrypted)).toBe(true)
+		expect(mayReplaceSilently(encrypted, plain)).toBe(false)
+		expect(mayReplaceSilently(plain, plain)).toBe(true)
+	})
+	it('ignores inherited property names as hash algorithms', () => {
+		expect(codeFor({ type: 'totp', info: { secret: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', algo: 'constructor', digits: 8 } }, 59_000).code).toBe('94287082')
 	})
 })

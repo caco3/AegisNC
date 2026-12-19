@@ -108,7 +108,8 @@
 						:disabled="busy"
 						:error="!!error"
 						:helper-text="error"
-						autocomplete="current-password"
+						name="aegisnc-vault-password"
+						autocomplete="off"
 						:spellcheck="false" />
 					<p class="unlock__hint">
 						{{ t('If you set a separate backup password in Aegis, use that one.') }}
@@ -216,7 +217,7 @@ import EntryCard from './components/EntryCard.vue'
 import SettingsDialog from './components/SettingsDialog.vue'
 import { clearCache, codeFor } from './otp.js'
 import { copyText, formatDateTime, t } from './util.js'
-import { isEncrypted, normalise, openDb, unlockMasterKey, VaultError } from './vault.js'
+import { isEncrypted, mayReplaceSilently, normalise, openDb, unlockMasterKey, VaultError } from './vault.js'
 
 const POLL_MS = 30_000
 const REVEAL_MS = 20_000
@@ -262,6 +263,8 @@ export default {
 			search: '',
 			now: Date.now(),
 			lastActivity: Date.now(),
+			/** Raised on every lock; results of decryptions started before are dropped. */
+			generation: 0,
 			revealed: '',
 			settingsOpen: false,
 		}
@@ -283,7 +286,7 @@ export default {
 			return this.entries.filter((e) => e.favorite).length
 		},
 		groupCounts() {
-			const counts = {}
+			const counts = Object.create(null)
 			for (const e of this.entries) for (const g of e.groups) counts[g] = (counts[g] || 0) + 1
 			return counts
 		},
@@ -327,6 +330,16 @@ export default {
 			}
 		}
 		document.addEventListener('visibilitychange', this.onVisible)
+		// Leaving the page locks, so the back button (back-forward cache) cannot bring codes back.
+		this.onPageHide = () => this.lock()
+		this.onPageShow = (event) => {
+			if (event.persisted) {
+				this.lock()
+				this.refresh(false)
+			}
+		}
+		window.addEventListener('pagehide', this.onPageHide)
+		window.addEventListener('pageshow', this.onPageShow)
 	},
 	beforeUnmount() {
 		clearInterval(this.tickTimer)
@@ -335,14 +348,19 @@ export default {
 			window.removeEventListener(ev, this.onActivity)
 		}
 		document.removeEventListener('visibilitychange', this.onVisible)
+		window.removeEventListener('pagehide', this.onPageHide)
+		window.removeEventListener('pageshow', this.onPageShow)
 		this.lock()
 	},
 	methods: {
 		tick() {
 			this.now = Date.now()
 			const minutes = this.status.settings.autolock
-			if (this.unlocked && minutes > 0 && this.now - this.lastActivity > minutes * 60_000) {
+			const idle = minutes > 0 && this.now - this.lastActivity > minutes * 60_000
+			if (idle && this.unlocked) {
 				this.lock(t('Locked after {n} idle minutes.', { n: minutes }))
+			} else if (idle && this.password && !this.busy) {
+				this.password = ''
 			}
 		},
 
@@ -364,20 +382,32 @@ export default {
 				if (file.etag === this.vaultEtag && this.phase !== 'error' && this.phase !== 'setup') {
 					return
 				}
-				const { vault } = await api.vault()
+				const generation = this.generation
+				const { vault, etag } = await api.vault()
+				if (generation !== this.generation) return // locked meanwhile: try again at the next poll
+				if (this.unlocked && this.vault && !mayReplaceSilently(this.vault, vault)) {
+					this.vault = markRaw(vault)
+					this.vaultEtag = etag
+					this.lock(t('The newest backup is not encrypted. Unlock it again if you trust it.'))
+					return
+				}
 				this.vault = markRaw(vault)
-				this.vaultEtag = file.etag
-				if (this.unlocked && this.masterKey) {
+				this.vaultEtag = etag
+				if (!this.unlocked) {
+					this.phase = 'locked'
+				} else if (this.masterKey || !isEncrypted(vault)) {
 					try {
-						await this.load(this.masterKey)
-						this.notice = t('Updated to the backup of {date}.', { date: formatDateTime(this.backupTime) })
+						if (await this.load(this.masterKey, generation)) {
+							this.notice = t('Updated to the backup of {date}.', { date: formatDateTime(this.backupTime) })
+						}
 					} catch (e) {
 						this.lock(e instanceof VaultError && e.code === 'masterKey'
 							? t('A new backup arrived that was encrypted differently. Unlock it with its password.')
 							: e.message)
 					}
-				} else if (!this.unlocked) {
-					this.phase = 'locked'
+				} else {
+					// An unencrypted vault was open and an encrypted one arrived: it needs the password.
+					this.lock(t('A new backup arrived that was encrypted differently. Unlock it with its password.'))
 				}
 			} catch (e) {
 				if (initial || this.phase !== 'unlocked') {
@@ -389,13 +419,16 @@ export default {
 			}
 		},
 
-		async load(masterKey) {
+		/** Decrypts this.vault; the result is dropped if the vault was locked in the meantime. */
+		async load(masterKey, generation = this.generation) {
 			const db = normalise(await openDb(this.vault, masterKey))
+			if (generation !== this.generation) return false
 			this.entries = markRaw(db.entries)
 			this.groups = markRaw(db.groups)
 			if (this.filter !== 'all' && this.filter !== 'favourites' && !db.groups.some((g) => g.id === this.filter)) {
 				this.filter = 'all'
 			}
+			return true
 		},
 
 		async unlock() {
@@ -404,18 +437,25 @@ export default {
 			this.error = ''
 			this.progress = 0
 			try {
+				const generation = this.generation
 				let key = null
 				if (this.encrypted) {
 					key = await unlockMasterKey(this.vault, this.password, (p) => { this.progress = p })
 				}
-				await this.load(key)
+				if (!(await this.load(key, generation))) return
 				this.masterKey = key
 				this.password = ''
 				this.notice = ''
 				this.lastActivity = Date.now()
 				this.phase = 'unlocked'
 			} catch (e) {
-				this.error = e instanceof VaultError && e.code === 'wrongPassword' ? t('Wrong password') : e.message
+				if (e instanceof VaultError && e.code === 'wrongPassword') {
+					this.error = t('Wrong password')
+				} else if (e instanceof VaultError && e.code === 'insecure') {
+					this.error = t('Your browser decrypts only on secure pages: open Nextcloud via https://.')
+				} else {
+					this.error = e.message
+				}
 			} finally {
 				this.busy = false
 			}
@@ -423,6 +463,7 @@ export default {
 
 		/** Drops everything secret: key, entries, decoded secrets. */
 		forget() {
+			this.generation++
 			this.masterKey = null
 			this.entries = []
 			this.groups = []
@@ -432,6 +473,7 @@ export default {
 
 		lock(reason = '') {
 			this.forget()
+			this.password = ''
 			this.search = ''
 			this.notice = ''
 			this.error = reason
