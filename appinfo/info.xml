@@ -37,7 +37,7 @@ Not affiliated with the Aegis project or Nextcloud GmbH. Developed with AI assis
     </repair-steps>
     <navigations>
         <navigation>
-            <name>Aegis</name>
+            <name>AegisNC</name>
             <route>aegisnc.page.index</route>
             <icon>app.svg</icon>
             <order>53</order>

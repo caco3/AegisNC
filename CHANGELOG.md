@@ -4,6 +4,9 @@ All notable changes to AegisNC. The format follows [Keep a Changelog](https://ke
 
 ## [Unreleased]
 
+### Changed
+- The apps menu shows the full name AegisNC instead of "Aegis".
+
 ## 0.2.0 – 2026-12-19
 
 ### Changed
