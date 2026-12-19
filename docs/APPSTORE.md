@@ -58,9 +58,19 @@ archive name `aegisnc-X.Y.Z+<commits>-<hash>.tar.gz`.
 The Release workflow (`.github/workflows/release.yml`) runs the tests, validates `info.xml`, checks that the tag
 is a `vX.Y.Z` version, builds the archive and creates the GitHub release with the changelog entry.
 
-## 4. Upload to the App Store (by hand, for now)
+## 4. Upload to the App Store (started by hand)
 
-Sign exactly the archive attached to the GitHub release (a local build has different bytes):
+Once, in GitHub → Settings → Secrets and variables → Actions, add the repository secrets:
+
+- `APP_PRIVATE_KEY`: the content of `aegisnc.key`
+- `APPSTORE_TOKEN`: the API token from https://apps.nextcloud.com/account/token
+
+Then for each release: GitHub → Actions → **App Store** → *Run workflow*, enter the tag (e.g. `v0.2.0`).
+The workflow (`.github/workflows/appstore.yml`) downloads the archive of that GitHub release, checks that
+its `info.xml` has the tag's version, signs exactly that file and registers its download link on the App Store.
+From the command line: `gh workflow run appstore.yml -R caco3/AegisNC -f tag=v0.2.0`.
+
+Without the workflow: sign exactly the archive attached to the GitHub release (a local build has different bytes):
 
 ```sh
 gh release download v<version> -R caco3/AegisNC -p 'aegisnc-*.tar.gz' -D /tmp/aegisnc-release
@@ -69,16 +79,3 @@ openssl dgst -sha512 -sign ~/.nextcloud/certificates/aegisnc.key /tmp/aegisnc-re
 
 At https://apps.nextcloud.com/developer/apps/releases/new enter the download link of that archive
 (`https://github.com/caco3/AegisNC/releases/download/v<version>/aegisnc-<version>.tar.gz`) and the signature.
-
-## Installing without the App Store
-
-Download `aegisnc-<version>.tar.gz` from the GitHub releases (or build it with `tools/package.sh`) and:
-
-```sh
-cd /var/www/nextcloud                       # the Nextcloud folder
-sudo tar -xzf aegisnc-<version>.tar.gz -C custom_apps/     # or apps/
-sudo chown -R www-data:www-data custom_apps/aegisnc
-sudo -u www-data php occ app:enable aegisnc
-```
-
-To update, delete the old `custom_apps/aegisnc`, unpack the new archive and run `sudo -u www-data php occ upgrade`.

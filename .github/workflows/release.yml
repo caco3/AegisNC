@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Push a tag like v0.2.0 to publish a release; the version comes from the tag (tools/version.sh).
-# Publishing on the Nextcloud App Store is done by hand for now (docs/APPSTORE.md).
+# Publishing on the Nextcloud App Store is started by hand: workflow "App Store" (appstore.yml).
 name: Release
 
 on:

@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Started by hand (Actions → App Store → Run workflow): publishes an existing GitHub release on
+# apps.nextcloud.com. Signs exactly the archive attached to the release.
+# Needs the repository secrets APP_PRIVATE_KEY (content of aegisnc.key) and APPSTORE_TOKEN (docs/APPSTORE.md).
+name: App Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish, e.g. v0.2.0'
+        required: true
+      nightly:
+        description: 'Publish as nightly'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check input and secrets
+        env:
+          TAG: ${{ inputs.tag }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a version tag: $TAG"; exit 1; }
+          [ -n "$APP_PRIVATE_KEY" ] || { echo "::error::Secret APP_PRIVATE_KEY is missing"; exit 1; }
+          [ -n "$APPSTORE_TOKEN" ] || { echo "::error::Secret APPSTORE_TOKEN is missing"; exit 1; }
+      - name: Download the release archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'aegisnc-*.tar.gz' -D "$RUNNER_TEMP/release"
+          files=("$RUNNER_TEMP"/release/aegisnc-*.tar.gz)
+          [ ${#files[@]} -eq 1 ] || { echo "::error::Expected one archive, found ${#files[@]}"; exit 1; }
+          version=$(tar -xzOf "${files[0]}" aegisnc/appinfo/info.xml | sed -n 's:.*<version>\(.*\)</version>.*:\1:p' | head -1)
+          [ "v$version" = "$TAG" ] || { echo "::error::Archive has version $version, not ${TAG#v}"; exit 1; }
+          echo "FILE=${files[0]}" >> "$GITHUB_ENV"
+      - name: Sign and publish
+        env:
+          TAG: ${{ inputs.tag }}
+          NIGHTLY: ${{ inputs.nightly }}
+          APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+          APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
+        run: |
+          umask 077
+          printf '%s\n' "$APP_PRIVATE_KEY" > "$RUNNER_TEMP/aegisnc.key"
+          signature=$(openssl dgst -sha512 -sign "$RUNNER_TEMP/aegisnc.key" "$FILE" | openssl base64 -A)
+          rm -f "$RUNNER_TEMP/aegisnc.key"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$FILE")"
+          jq -n --arg d "$url" --arg s "$signature" --argjson n "$NIGHTLY" \
+            '{download: $d, signature: $s, nightly: $n}' > "$RUNNER_TEMP/release.json"
+          curl -sS --fail-with-body -X POST https://apps.nextcloud.com/api/v1/apps/releases \
+            -H "Authorization: Token $APPSTORE_TOKEN" -H 'Content-Type: application/json' \
+            --data @"$RUNNER_TEMP/release.json"
+          echo "Published $url" >> "$GITHUB_STEP_SUMMARY"
