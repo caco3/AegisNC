@@ -5,6 +5,7 @@ All notable changes to AegisNC. The format follows [Keep a Changelog](https://ke
 ## [Unreleased]
 
 ## 0.2.1 – 2026-12-22
+
 ### Changed
 - One countdown wheel next to the search box for the rotation time most codes share (normally 30 seconds), like in the Aegis app, instead of a wheel on every entry. Entries with another period (e.g. 60 s) keep their own wheel, with the period as tooltip.
 - The settings window shows the real version (it showed "AegisNC 0.0.0", the placeholder of the repository): the build takes it from git.
